@@ -10,6 +10,7 @@ import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/models/workout_log.dart';
 import 'package:lift_cycle/models/set_log.dart';
 import 'package:lift_cycle/theme.dart';
+import 'package:lift_cycle/widgets/in_app_webview_sheet.dart';
 
 class WorkoutSessionScreen extends StatefulWidget {
   final String sessionTypeId;
@@ -453,7 +454,16 @@ class ExerciseBlock extends StatelessWidget {
 
             if ((exercise.videoUrl as String?)?.trim().isNotEmpty ?? false) ...[
               const SizedBox(height: AppSpacing.sm),
-              _KeyValueRow(label: 'Video', value: (exercise.videoUrl as String).trim(), icon: Icons.link),
+              _KeyValueRow(
+                label: 'Video',
+                value: (exercise.videoUrl as String).trim(),
+                icon: Icons.link,
+                onTap: () => InAppWebViewSheet.show(
+                  context,
+                  url: (exercise.videoUrl as String).trim(),
+                  title: exercise.name as String? ?? 'Video',
+                ),
+              ),
             ],
 
             if ((exercise.notes as String?)?.trim().isNotEmpty ?? false) ...[
@@ -652,13 +662,15 @@ class _KeyValueRow extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
+  final VoidCallback? onTap;
 
-  const _KeyValueRow({required this.label, required this.value, required this.icon});
+  const _KeyValueRow({required this.label, required this.value, required this.icon, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+
+    final base = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
@@ -681,7 +693,34 @@ class _KeyValueRow extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null) ...[
+            const SizedBox(width: AppSpacing.xs),
+            Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+          ],
         ],
+      ),
+    );
+
+    if (onTap == null) return base;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStateProperty.resolveWith(
+          (states) {
+            if (states.contains(WidgetState.pressed)) {
+              return theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35);
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2);
+            }
+            return Colors.transparent;
+          },
+        ),
+        child: base,
       ),
     );
   }
