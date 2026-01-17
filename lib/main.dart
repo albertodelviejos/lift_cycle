@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'dart:async';
+import 'package:lift_cycle/theme.dart';
+import 'package:lift_cycle/nav.dart';
+import 'package:lift_cycle/services/user_service.dart';
+import 'package:lift_cycle/services/exercise_service.dart';
+import 'package:lift_cycle/services/program_service.dart';
+import 'package:lift_cycle/services/workout_service.dart';
+import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/supabase/supabase_config.dart';
+import 'package:lift_cycle/auth/supabase_auth_manager.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.initialize();
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => UserService()),
+        ChangeNotifierProvider(create: (_) => ExerciseService()),
+        ChangeNotifierProvider(create: (_) => ProgramService()),
+        ChangeNotifierProvider(create: (_) => WorkoutService()),
+        ChangeNotifierProvider(create: (_) => BodyMetricsService()),
+        Provider(create: (context) => SupabaseAuthManager(context.read<UserService>())),
+      ],
+      child: const AppInitializer(),
+    );
+  }
+}
+
+class AppInitializer extends StatefulWidget {
+  const AppInitializer({super.key});
+
+  @override
+  State<AppInitializer> createState() => _AppInitializerState();
+}
+
+class _AppInitializerState extends State<AppInitializer> {
+  bool _isInitialized = false;
+  StreamSubscription<dynamic>? _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeApp();
+
+    // Keep app data in sync with auth state changes (login/logout) without
+    // requiring a full restart.
+    _authSub = SupabaseConfig.auth.onAuthStateChange.listen((data) async {
+      final userId = data.session?.user.id;
+      if (userId == null) {
+        // Logged out
+        if (!mounted) return;
+        context.read<UserService>().clear();
+        context.read<ExerciseService>().clear();
+        context.read<ProgramService>().clear();
+        context.read<WorkoutService>().clear();
+        context.read<BodyMetricsService>().clear();
+      } else {
+        await _loadAllForUser(userId);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadAllForUser(String userId) async {
+    try {
+      final authManager = context.read<SupabaseAuthManager>();
+      await authManager.userService.loadUser(userId);
+      await context.read<ExerciseService>().loadExercises(userId);
+      await context.read<ProgramService>().loadPrograms(userId);
+      await context.read<WorkoutService>().loadWorkouts(userId);
+      await context.read<BodyMetricsService>().loadMetrics(userId);
+    } catch (e) {
+      // Don't block app usage; screens will show their own errors when needed.
+      debugPrint('AppInitializer: failed to load data after auth change: $e');
+    }
+  }
+
+  Future<void> _initializeApp() async {
+    final userId = SupabaseConfig.auth.currentUser?.id;
+
+    if (userId != null) {
+      await _loadAllForUser(userId);
+    }
+
+    setState(() => _isInitialized = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isInitialized) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: lightTheme,
+        darkTheme: darkTheme,
+        themeMode: ThemeMode.system,
+        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
+    }
+
+    return MaterialApp.router(
+      title: 'Lift Cycle',
+      debugShowCheckedModeBanner: false,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: ThemeMode.system,
+      routerConfig: AppRouter.router,
+    );
+  }
+}

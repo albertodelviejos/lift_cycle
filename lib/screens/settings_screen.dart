@@ -1,0 +1,549 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:lift_cycle/auth/supabase_auth_manager.dart';
+import 'package:lift_cycle/nav.dart';
+import 'package:lift_cycle/services/user_service.dart';
+import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/theme.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _nameController = TextEditingController();
+  final _heightController = TextEditingController();
+  final _weightController = TextEditingController();
+  final _bodyFatController = TextEditingController();
+
+  DateTime? _birthDate;
+  String? _sex;
+
+  bool _savingName = false;
+  String? _nameError;
+
+  bool _savingProfile = false;
+  String? _profileError;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _heightController.dispose();
+    _weightController.dispose();
+    _bodyFatController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = context.read<UserService>().currentUser;
+    final bodyMetrics = context.read<BodyMetricsService>();
+    if (user != null && _nameController.text.isEmpty) {
+      _nameController.text = user.name;
+    }
+
+    if (user != null && _heightController.text.isEmpty && user.heightCm != null) {
+      _heightController.text = user.heightCm!.toStringAsFixed(user.heightCm!.truncateToDouble() == user.heightCm ? 0 : 1);
+    }
+    _sex ??= user?.sex;
+    _birthDate ??= user?.birthDate;
+
+    final latest = bodyMetrics.getLatestMetric();
+    if (latest != null && _weightController.text.isEmpty && latest.weight != null) {
+      _weightController.text = latest.weight!.toStringAsFixed(latest.weight!.truncateToDouble() == latest.weight ? 0 : 1);
+    }
+    if (latest != null && _bodyFatController.text.isEmpty && latest.bodyFat != null) {
+      _bodyFatController.text = latest.bodyFat!.toStringAsFixed(latest.bodyFat!.truncateToDouble() == latest.bodyFat ? 0 : 1);
+    }
+  }
+
+  Future<void> _saveName() async {
+    final userService = context.read<UserService>();
+    final user = userService.currentUser;
+    if (user == null) return;
+
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _nameError = 'El nombre no puede estar vacío');
+      return;
+    }
+
+    setState(() {
+      _nameError = null;
+      _savingName = true;
+    });
+
+    try {
+      await userService.updateUser(user.copyWith(name: name, updatedAt: DateTime.now()));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Perfil actualizado')));
+      }
+    } catch (e) {
+      debugPrint('Failed to update profile: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar el perfil')));
+      }
+    } finally {
+      if (mounted) setState(() => _savingName = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    final auth = context.read<SupabaseAuthManager>();
+    try {
+      await auth.signOut();
+      if (mounted) context.go(AppRoutes.login);
+    } catch (e) {
+      debugPrint('Sign out error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cerrar sesión')));
+      }
+    }
+  }
+
+  int? _computedAgeFromBirthDate(DateTime? birthDate) {
+    if (birthDate == null) return null;
+    final now = DateTime.now();
+    var age = now.year - birthDate.year;
+    final hadBirthdayThisYear = (now.month > birthDate.month) || (now.month == birthDate.month && now.day >= birthDate.day);
+    if (!hadBirthdayThisYear) age -= 1;
+    return age.clamp(0, 120);
+  }
+
+  double? _parseNullableDouble(String raw) {
+    final cleaned = raw.trim().replaceAll(',', '.');
+    if (cleaned.isEmpty) return null;
+    final v = double.tryParse(cleaned);
+    if (v == null) return null;
+    if (v.isNaN || v.isInfinite) return null;
+    return v;
+  }
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final initial = _birthDate ?? DateTime(now.year - 25, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 120, 1, 1),
+      lastDate: now,
+      helpText: 'Fecha de nacimiento',
+    );
+    if (picked != null && mounted) {
+      setState(() => _birthDate = picked);
+    }
+  }
+
+  String _formatDateYmd(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  Future<void> _saveProfile() async {
+    final userService = context.read<UserService>();
+    final bodyMetricsService = context.read<BodyMetricsService>();
+    final user = userService.currentUser;
+    if (user == null) return;
+
+    final height = _parseNullableDouble(_heightController.text);
+    final weight = _parseNullableDouble(_weightController.text);
+    final bodyFat = _parseNullableDouble(_bodyFatController.text);
+
+    if (height != null && (height < 50 || height > 260)) {
+      setState(() => _profileError = 'Altura inválida (usa cm: 50–260)');
+      return;
+    }
+    if (weight != null && (weight <= 0 || weight > 1000)) {
+      setState(() => _profileError = 'Peso inválido');
+      return;
+    }
+    if (bodyFat != null && (bodyFat < 0 || bodyFat > 80)) {
+      setState(() => _profileError = '% grasa inválido (0–80)');
+      return;
+    }
+
+    setState(() {
+      _profileError = null;
+      _savingProfile = true;
+    });
+
+    try {
+      await userService.updateUser(
+        user.copyWith(
+          sex: (_sex ?? '').trim().isEmpty ? null : _sex,
+          birthDate: _birthDate,
+          heightCm: height,
+          updatedAt: DateTime.now(),
+        ),
+      );
+
+      // Save weight/body fat as a body_metrics entry for today.
+      if (weight != null || bodyFat != null) {
+        await bodyMetricsService.upsertTodayMetric(userId: user.id, weight: weight, bodyFat: bodyFat);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Datos guardados')));
+      }
+    } catch (e) {
+      debugPrint('Failed to save profile: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron guardar los datos')));
+      }
+    } finally {
+      if (mounted) setState(() => _savingProfile = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userService = context.watch<UserService>();
+    final bodyMetricsService = context.watch<BodyMetricsService>();
+    final useKg = userService.currentUser?.useKg ?? true;
+    final cs = Theme.of(context).colorScheme;
+    final user = userService.currentUser;
+    final age = _computedAgeFromBirthDate(_birthDate);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: AppSpacing.paddingMd,
+        children: [
+          const SizedBox(height: AppSpacing.md),
+          Text('Cuenta', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Padding(
+              padding: AppSpacing.paddingMd,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: Icon(Icons.person_outline, color: cs.onPrimaryContainer),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(user?.name ?? 'Usuario', style: context.textStyles.titleMedium?.semiBold),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(user?.email ?? '', style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _savingName ? null : _signOut,
+                        icon: Icon(Icons.logout, color: cs.primary),
+                        label: Text('Salir', style: TextStyle(color: cs.primary)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _nameController,
+                    decoration: InputDecoration(
+                      labelText: 'Nombre',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      errorText: _nameError,
+                    ),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _saveName(),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: (_savingName || user == null) ? null : _saveName,
+                      icon: _savingName
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
+                            )
+                          : Icon(Icons.save_outlined, color: cs.onPrimary),
+                      label: Text(_savingName ? 'Guardando...' : 'Guardar cambios', style: TextStyle(color: cs.onPrimary)),
+                    ),
+                  ),
+                  if (kIsWeb) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Tu sesión se mantiene en el navegador. Puedes cerrar sesión cuando quieras.',
+                      style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Biblioteca', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                    child: Icon(Icons.fitness_center, color: cs.onTertiaryContainer),
+                  ),
+                  title: const Text('Exercises'),
+                  subtitle: const Text('Crea y edita tu librería de ejercicios'),
+                  trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  onTap: user == null ? null : () => context.push(AppRoutes.exercises),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Datos personales', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Padding(
+              padding: AppSpacing.paddingMd,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: cs.secondaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: Icon(Icons.manage_accounts_outlined, color: cs.onSecondaryContainer),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Perfil', style: context.textStyles.titleMedium?.semiBold),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Se usa para cálculos como calorías y progreso.',
+                              style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DropdownButtonFormField<String>(
+                    value: (_sex == null || (_sex ?? '').isEmpty) ? null : _sex,
+                    decoration: const InputDecoration(
+                      labelText: 'Sexo',
+                      prefixIcon: Icon(Icons.wc_outlined),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'male', child: Text('Hombre')),
+                      DropdownMenuItem(value: 'female', child: Text('Mujer')),
+                      DropdownMenuItem(value: 'other', child: Text('Otro')),
+                      DropdownMenuItem(value: 'unspecified', child: Text('Prefiero no decirlo')),
+                    ],
+                    onChanged: _savingProfile ? null : (v) => setState(() => _sex = v),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  InkWell(
+                    onTap: _savingProfile ? null : _pickBirthDate,
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Fecha de nacimiento',
+                        prefixIcon: Icon(Icons.cake_outlined),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _birthDate == null
+                                  ? 'Seleccionar'
+                                  : _formatDateYmd(_birthDate!),
+                              style: context.textStyles.bodyMedium,
+                            ),
+                          ),
+                          if (age != null)
+                            Text(
+                              '${age}a',
+                              style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
+                            ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Icon(Icons.calendar_month_outlined, color: cs.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _heightController,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Altura (cm)',
+                            prefixIcon: Icon(Icons.height_outlined),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: TextField(
+                          controller: _weightController,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(
+                            labelText: useKg ? 'Peso (kg)' : 'Peso (lb)',
+                            prefixIcon: const Icon(Icons.monitor_weight_outlined),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _bodyFatController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Grasa corporal (%)',
+                      prefixIcon: Icon(Icons.percent_outlined),
+                    ),
+                  ),
+                  if (_profileError != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _profileError!,
+                        style: context.textStyles.bodySmall?.withColor(cs.error),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: (_savingProfile || user == null) ? null : _saveProfile,
+                      icon: _savingProfile
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
+                            )
+                          : Icon(Icons.save_outlined, color: cs.onPrimary),
+                      label: Text(_savingProfile ? 'Guardando...' : 'Guardar datos', style: TextStyle(color: cs.onPrimary)),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Tip: el peso se guarda como medición de hoy (body metrics).',
+                    style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text('Preferences', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('Use Kilograms'),
+                  subtitle: Text(useKg ? 'Currently using kg' : 'Currently using lb'),
+                  value: useKg,
+                  onChanged: (value) => userService.toggleUnits(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Integrations', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.favorite, color: Theme.of(context).colorScheme.error),
+                  title: const Text('Apple Health'),
+                  subtitle: Text(bodyMetricsService.isHealthConnected ? 'Connected' : 'Not connected'),
+                  trailing: bodyMetricsService.isHealthConnected
+                      ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.tertiary)
+                      : null,
+                  onTap: () async {
+                    if (!bodyMetricsService.isHealthConnected) {
+                      final granted = await bodyMetricsService.requestHealthPermissions();
+                      if (granted && context.mounted) {
+                        await bodyMetricsService.syncFromHealth(userService.currentUser!.id);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Apple Health connected and synced')),
+                          );
+                        }
+                      }
+                    } else {
+                      await bodyMetricsService.syncFromHealth(userService.currentUser!.id);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Data synced from Apple Health')),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('About', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: [
+                const ListTile(
+                  leading: Icon(Icons.fitness_center),
+                  title: Text('Lift Cycle'),
+                  subtitle: Text('Version 1.0.0'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text('About'),
+                  subtitle: const Text('Smart workout tracker for cyclical strength programs'),
+                  onTap: () => showAboutDialog(
+                    context: context,
+                    applicationName: 'Lift Cycle',
+                    applicationVersion: '1.0.0',
+                    applicationIcon: const Icon(Icons.fitness_center, size: 48),
+                    children: [
+                      const Text('Track your strength training progress with cyclical programs, smart suggestions, and comprehensive analytics.'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
