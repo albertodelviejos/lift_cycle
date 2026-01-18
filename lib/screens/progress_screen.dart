@@ -7,6 +7,7 @@ import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/models/session_type.dart';
+import 'package:lift_cycle/services/user_service.dart';
 import 'package:lift_cycle/theme.dart';
 
 class ProgressScreen extends StatefulWidget {
@@ -41,6 +42,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final workoutService = context.watch<WorkoutService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
     final programService = context.watch<ProgramService>();
+    final userService = context.watch<UserService>();
+    final user = userService.currentUser;
     final start = _dateRange?.start;
     final end = _dateRange?.end;
 
@@ -194,6 +197,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 title: 'Body Fat %',
                 data: bodyMetricsService.getBodyFatTrend(),
                 color: Theme.of(context).colorScheme.tertiary,
+              ),
+
+            const SizedBox(height: AppSpacing.lg),
+            if (bodyMetricsService.getStepsTrend().isNotEmpty)
+              BodyMetricChart(
+                title: 'Daily steps',
+                data: bodyMetricsService.getStepsTrend(),
+                color: Theme.of(context).colorScheme.primary,
+              ),
+
+            const SizedBox(height: AppSpacing.lg),
+            if (user != null && bodyMetricsService.getKcalFromStepsTrend(userUsesKg: user.useKg, heightCm: user.heightCm, sex: user.sex).isNotEmpty)
+              BodyMetricChart(
+                title: 'Kcal from steps (estimate)',
+                data: bodyMetricsService.getKcalFromStepsTrend(userUsesKg: user.useKg, heightCm: user.heightCm, sex: user.sex),
+                color: Theme.of(context).colorScheme.secondary,
               ),
 
             const SizedBox(height: AppSpacing.xl),

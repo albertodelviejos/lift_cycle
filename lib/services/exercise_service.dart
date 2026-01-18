@@ -115,5 +115,17 @@ class ExerciseService extends ChangeNotifier {
 
   Exercise? getExerciseById(String id) => _exercises.where((e) => e.id == id).firstOrNull;
 
-  List<Exercise> getExercisesByIds(List<String> ids) => _exercises.where((e) => ids.contains(e.id)).toList();
+  /// Returns exercises in the same order as [ids].
+  ///
+  /// Any unknown ids are skipped (e.g., exercise deleted).
+  List<Exercise> getExercisesByIds(List<String> ids) {
+    if (ids.isEmpty || _exercises.isEmpty) return const [];
+    final map = <String, Exercise>{for (final e in _exercises) e.id: e};
+    final out = <Exercise>[];
+    for (final id in ids) {
+      final e = map[id];
+      if (e != null) out.add(e);
+    }
+    return out;
+  }
 }

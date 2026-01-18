@@ -4,6 +4,8 @@ class BodyMetric {
   final DateTime date;
   final double? weight;
   final double? bodyFat;
+  /// Daily steps for the date (best effort). Stored as an integer in the DB.
+  final int? steps;
   final String source;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -14,6 +16,7 @@ class BodyMetric {
     required this.date,
     this.weight,
     this.bodyFat,
+    this.steps,
     this.source = 'manual',
     required this.createdAt,
     required this.updatedAt,
@@ -29,6 +32,7 @@ class BodyMetric {
     'date': date.toIso8601String(),
     'weight': weight,
     'body_fat': bodyFat,
+    'steps': steps,
     'source': source,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt.toIso8601String(),
@@ -40,6 +44,7 @@ class BodyMetric {
     date: DateTime.parse(json['date'] as String),
     weight: json['weight'] != null ? (json['weight'] as num).toDouble() : null,
     bodyFat: json['body_fat'] != null ? (json['body_fat'] as num).toDouble() : null,
+    steps: json['steps'] != null ? (json['steps'] as num).toInt() : null,
     source: json['source'] as String? ?? 'manual',
     createdAt: DateTime.parse(json['created_at'] as String),
     updatedAt: DateTime.parse(json['updated_at'] as String),
@@ -51,6 +56,7 @@ class BodyMetric {
     DateTime? date,
     double? weight,
     double? bodyFat,
+    int? steps,
     String? source,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -60,6 +66,7 @@ class BodyMetric {
     date: date ?? this.date,
     weight: weight ?? this.weight,
     bodyFat: bodyFat ?? this.bodyFat,
+    steps: steps ?? this.steps,
     source: source ?? this.source,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,

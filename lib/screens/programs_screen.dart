@@ -8,6 +8,7 @@ import 'package:lift_cycle/models/exercise.dart';
 import 'package:lift_cycle/screens/exercises_screen.dart' show ExerciseEditorSheet;
 import 'package:lift_cycle/supabase/supabase_config.dart';
 import 'package:lift_cycle/theme.dart';
+import 'package:lift_cycle/widgets/exercise_order_editor.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
@@ -34,25 +35,6 @@ class ProgramsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Program'),
-        actions: [
-          IconButton(
-            tooltip: 'Create program',
-            onPressed: () async {
-              final service = context.read<ProgramService>();
-              final created = await showModalBottomSheet<bool>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => CreateProgramSheet(programService: service),
-              );
-
-              if (created == true && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Program created')));
-              }
-            },
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
       body: programs.isEmpty
           ? const _EmptyProgramsState()
@@ -84,22 +66,6 @@ class _ProgramsBody extends StatelessWidget {
               Row(
                 children: [
                   Expanded(child: Text('Your programs', style: context.textStyles.titleLarge?.semiBold)),
-                  FilledButton.icon(
-                    onPressed: () async {
-                      final service = context.read<ProgramService>();
-                      final created = await showModalBottomSheet<bool>(
-                        context: context,
-                        isScrollControlled: true,
-                        showDragHandle: true,
-                        builder: (_) => CreateProgramSheet(programService: service),
-                      );
-                      if (created == true && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Program created')));
-                      }
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('New'),
-                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -651,10 +617,61 @@ class EditSessionTypeSheet extends StatefulWidget {
   State<EditSessionTypeSheet> createState() => _EditSessionTypeSheetState();
 }
 
+class _ModalSheetScaffold extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final Widget body;
+  final Widget bottomActions;
+
+  const _ModalSheetScaffold({required this.title, required this.subtitle, required this.body, required this.bottomActions});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Padding(
+            padding: EdgeInsets.only(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              top: AppSpacing.sm,
+              bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.textStyles.titleLarge?.semiBold),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    subtitle,
+                    style: context.textStyles.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: body,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  bottomActions,
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _EditSessionTypeSheetState extends State<EditSessionTypeSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _labelController;
-  late final Set<String> _selectedExerciseIds;
+  late List<String> _exerciseIds;
   bool _isSaving = false;
   String? _error;
 
@@ -663,7 +680,7 @@ class _EditSessionTypeSheetState extends State<EditSessionTypeSheet> {
     super.initState();
     _nameController = TextEditingController(text: widget.session.name);
     _labelController = TextEditingController(text: widget.session.label);
-    _selectedExerciseIds = widget.session.exerciseIds.toSet();
+    _exerciseIds = [...widget.session.exerciseIds];
   }
 
   @override
@@ -695,7 +712,7 @@ class _EditSessionTypeSheetState extends State<EditSessionTypeSheet> {
       final updated = widget.session.copyWith(
         name: name,
         label: label,
-        exerciseIds: _selectedExerciseIds.toList(),
+        exerciseIds: _exerciseIds,
         updatedAt: DateTime.now(),
       );
       await programService.updateSessionType(updated);
@@ -723,8 +740,18 @@ class _EditSessionTypeSheetState extends State<EditSessionTypeSheet> {
 
     if (!mounted || created == null) return;
     setState(() {
-      _selectedExerciseIds.add(created.id);
+      if (!_exerciseIds.contains(created.id)) _exerciseIds = [..._exerciseIds, created.id];
       _error = null;
+    });
+  }
+
+  void _toggleExercise(String id) {
+    setState(() {
+      if (_exerciseIds.contains(id)) {
+        _exerciseIds = _exerciseIds.where((x) => x != id).toList();
+      } else {
+        _exerciseIds = [..._exerciseIds, id];
+      }
     });
   }
 
@@ -733,123 +760,86 @@ class _EditSessionTypeSheetState extends State<EditSessionTypeSheet> {
     final theme = Theme.of(context);
     final exercises = context.watch<ExerciseService>().exercises;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          top: AppSpacing.sm,
-          bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Edit session', style: context.textStyles.titleLarge?.semiBold),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Update the session template for this program.',
-              style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _nameController,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(labelText: 'Session name'),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                  ),
+    return _ModalSheetScaffold(
+      title: 'Edit session',
+      subtitle: 'Update the session template for this program.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'Session name'),
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: _labelController,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(labelText: 'Label'),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(child: Text('Exercises', style: context.textStyles.titleMedium?.semiBold)),
-                IconButton(
-                  tooltip: 'Create exercise',
-                  onPressed: _isSaving ? null : _createExerciseAndSelect,
-                  icon: const Icon(Icons.add_circle_outline),
-                  color: theme.colorScheme.primary,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            if (exercises.isEmpty)
-              Text(
-                'Todavía no tienes ejercicios. Crea el primero desde aquí y se agregará a esta sesión.',
-                style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              )
-            else
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: exercises.map((e) {
-                  final selected = _selectedExerciseIds.contains(e.id);
-                  return FilterChip(
-                    selected: selected,
-                    label: Text(e.name, style: context.textStyles.labelMedium),
-                    onSelected: (v) {
-                      setState(() {
-                        if (v) {
-                          _selectedExerciseIds.add(e.id);
-                        } else {
-                          _selectedExerciseIds.remove(e.id);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
               ),
-            const SizedBox(height: AppSpacing.md),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: _error == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Text(_error!, style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.error)),
-                    ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _isSaving ? null : () => context.pop(false),
-                    child: const Text('Cancel'),
-                  ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                flex: 1,
+                child: TextField(
+                  controller: _labelController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'Label'),
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _isSaving ? null : _save,
-                    child: _isSaving
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Save'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(child: Text('Exercises', style: context.textStyles.titleMedium?.semiBold)),
+              IconButton(
+                tooltip: 'Create exercise',
+                onPressed: _isSaving ? null : _createExerciseAndSelect,
+                icon: const Icon(Icons.add_circle_outline),
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ExerciseOrderEditor(
+            allExercises: exercises,
+            selectedExerciseIds: _exerciseIds,
+            onToggle: _isSaving ? (_) {} : _toggleExercise,
+            onReorder: _isSaving ? (_) {} : (ids) => setState(() => _exerciseIds = ids),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: _error == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(_error!, style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.error)),
                   ),
-                ),
-              ],
+          ),
+        ],
+      ),
+      bottomActions: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _isSaving ? null : () => context.pop(false),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: FilledButton(
+              onPressed: _isSaving ? null : _save,
+              child: _isSaving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -899,7 +889,7 @@ class _ConfirmDeleteSheet extends StatelessWidget {
 class _AddSessionTypeSheetState extends State<AddSessionTypeSheet> {
   final TextEditingController _nameController = TextEditingController();
   late final TextEditingController _labelController;
-  final Set<String> _selectedExerciseIds = <String>{};
+  List<String> _exerciseIds = const [];
   bool _isSaving = false;
   String? _error;
 
@@ -944,7 +934,7 @@ class _AddSessionTypeSheetState extends State<AddSessionTypeSheet> {
         programId: widget.program.id,
         name: name,
         label: label,
-        exerciseIds: _selectedExerciseIds.toList(),
+        exerciseIds: _exerciseIds,
         createdAt: now,
         updatedAt: now,
       );
@@ -973,8 +963,18 @@ class _AddSessionTypeSheetState extends State<AddSessionTypeSheet> {
 
     if (!mounted || created == null) return;
     setState(() {
-      _selectedExerciseIds.add(created.id);
+      if (!_exerciseIds.contains(created.id)) _exerciseIds = [..._exerciseIds, created.id];
       _error = null;
+    });
+  }
+
+  void _toggleExercise(String id) {
+    setState(() {
+      if (_exerciseIds.contains(id)) {
+        _exerciseIds = _exerciseIds.where((x) => x != id).toList();
+      } else {
+        _exerciseIds = [..._exerciseIds, id];
+      }
     });
   }
 
@@ -983,130 +983,96 @@ class _AddSessionTypeSheetState extends State<AddSessionTypeSheet> {
     final theme = Theme.of(context);
     final exercises = context.watch<ExerciseService>().exercises;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          top: AppSpacing.sm,
-          bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Add session', style: context.textStyles.titleLarge?.semiBold),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Create a new session template for this program.',
-              style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _nameController,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(labelText: 'Session name (e.g., Upper strength)'),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                  ),
+    return _ModalSheetScaffold(
+      title: 'Add session',
+      subtitle: 'Create a new session template for this program.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'Session name (e.g., Upper strength)'),
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: _labelController,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(labelText: 'Label', hintText: '1, 2, Pull…'),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Expanded(child: Text('Exercises', style: context.textStyles.titleMedium?.semiBold)),
-                IconButton(
-                  tooltip: 'Create exercise',
-                  onPressed: _isSaving ? null : _createExerciseAndSelect,
-                  icon: const Icon(Icons.add_circle_outline),
-                  color: theme.colorScheme.primary,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            if (exercises.isEmpty)
-              Text(
-                'Todavía no tienes ejercicios. Crea el primero desde aquí y se agregará a esta sesión.',
-                style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              )
-            else
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: exercises.map((e) {
-                  final selected = _selectedExerciseIds.contains(e.id);
-                  return FilterChip(
-                    selected: selected,
-                    label: Text(e.name, style: context.textStyles.labelMedium),
-                    onSelected: (v) {
-                      setState(() {
-                        if (v) {
-                          _selectedExerciseIds.add(e.id);
-                        } else {
-                          _selectedExerciseIds.remove(e.id);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
               ),
-            const SizedBox(height: AppSpacing.md),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: _error == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Text(_error!, style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.error)),
-                    ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _isSaving ? null : () => context.pop(false),
-                    child: const Text('Cancel'),
-                  ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                flex: 1,
+                child: TextField(
+                  controller: _labelController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(labelText: 'Label', hintText: '1, 2, Pull…'),
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _isSaving ? null : _save,
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Save'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(child: Text('Exercises', style: context.textStyles.titleMedium?.semiBold)),
+              IconButton(
+                tooltip: 'Create exercise',
+                onPressed: _isSaving ? null : _createExerciseAndSelect,
+                icon: const Icon(Icons.add_circle_outline),
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ExerciseOrderEditor(
+            allExercises: exercises,
+            selectedExerciseIds: _exerciseIds,
+            onToggle: _isSaving ? (_) {} : _toggleExercise,
+            onReorder: _isSaving ? (_) {} : (ids) => setState(() => _exerciseIds = ids),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: _error == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(_error!, style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.error)),
                   ),
-                ),
-              ],
+          ),
+        ],
+      ),
+      bottomActions: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _isSaving ? null : () => context.pop(false),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: FilledButton(
+              onPressed: _isSaving ? null : _save,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
+
 
 

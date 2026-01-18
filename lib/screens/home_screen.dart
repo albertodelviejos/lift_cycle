@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +7,7 @@ import 'package:lift_cycle/services/user_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/theme.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -17,6 +19,7 @@ class HomeScreen extends StatelessWidget {
     final programService = context.watch<ProgramService>();
     final workoutService = context.watch<WorkoutService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
+    final exerciseService = context.watch<ExerciseService>();
 
     final activeProgram = programService.activeProgram;
     final sessions = activeProgram != null ? programService.getSessionsForProgram(activeProgram.id) : <dynamic>[];
@@ -26,6 +29,7 @@ class HomeScreen extends StatelessWidget {
     final nextSession = nextSessionId != null ? programService.getSessionTypeById(nextSessionId) : null;
     final recentWorkouts = workoutService.getRecentWorkouts(limit: 5);
     final latestMetric = bodyMetricsService.getLatestMetric();
+    final user = userService.currentUser;
 
     return Scaffold(
       body: SafeArea(
@@ -40,14 +44,28 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               if (nextSession != null) NextSessionCard(session: nextSession),
               const SizedBox(height: AppSpacing.lg),
-              QuickStatsRow(
+               QuickStatsRow(
                 workoutsThisWeek: workoutService.getWorkoutsInDateRange(
                   DateTime.now().subtract(const Duration(days: 7)),
                   DateTime.now(),
                 ).length,
                 latestWeight: latestMetric?.weight,
-                useKg: userService.currentUser?.useKg ?? true,
+                 useKg: user?.useKg ?? true,
               ),
+              const SizedBox(height: AppSpacing.md),
+               if (user != null)
+                 TodayCaloriesSummaryCard(
+                   userId: user.id,
+                   userUsesKg: user.useKg,
+                   userHeightCm: user.heightCm,
+                   userSex: user.sex,
+                   bodyMetricsService: bodyMetricsService,
+                   workoutService: workoutService,
+                   programService: programService,
+                   exerciseService: exerciseService,
+                 ),
+               if (user != null) const SizedBox(height: AppSpacing.md),
+              const TodayStepsQuickAddCard(),
               const SizedBox(height: AppSpacing.xl),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -192,6 +210,345 @@ class StatCard extends StatelessWidget {
             Text(label, style: context.textStyles.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: AppSpacing.xs),
             Text(value, style: context.textStyles.titleLarge?.bold),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class TodayStepsQuickAddCard extends StatefulWidget {
+  const TodayStepsQuickAddCard({super.key});
+
+  @override
+  State<TodayStepsQuickAddCard> createState() => _TodayStepsQuickAddCardState();
+}
+
+class TodayCaloriesSummaryCard extends StatelessWidget {
+  final String userId;
+  final bool userUsesKg;
+  final double? userHeightCm;
+  final String? userSex;
+  final BodyMetricsService bodyMetricsService;
+  final WorkoutService workoutService;
+  final ProgramService programService;
+  final ExerciseService exerciseService;
+
+  const TodayCaloriesSummaryCard({
+    super.key,
+    required this.userId,
+    required this.userUsesKg,
+    required this.userHeightCm,
+    required this.userSex,
+    required this.bodyMetricsService,
+    required this.workoutService,
+    required this.programService,
+    required this.exerciseService,
+  });
+
+  DateTime _startOfToday() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  DateTime _endOfToday() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final today = _startOfToday();
+
+    // Steps for today (prefer newest update).
+    final todayMetrics = bodyMetricsService.metrics
+        .where((m) => m.date.year == today.year && m.date.month == today.month && m.date.day == today.day)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final todaySteps = todayMetrics.isNotEmpty ? todayMetrics.first.steps : null;
+
+    final weightKg = bodyMetricsService.getWeightKgForDate(today, userUsesKg: userUsesKg);
+    // estimateKcalFromSteps expects weight in user's unit; easiest is to pass KG directly.
+    final stepsKcal = (todaySteps != null && weightKg != null)
+        ? bodyMetricsService.estimateKcalFromSteps(
+            steps: todaySteps,
+            userUsesKg: true,
+            weight: weightKg,
+            heightCm: userHeightCm,
+            sex: userSex,
+          )
+        : null;
+
+    // Workout calories for today.
+    final workoutsToday = workoutService.getCompletedWorkouts(start: today, end: _endOfToday());
+    double? workoutKcalTotal;
+    if (workoutsToday.isNotEmpty && weightKg != null) {
+      double sum = 0;
+      var any = false;
+      for (final w in workoutsToday) {
+        final session = programService.getSessionTypeById(w.sessionTypeId);
+        final exerciseIds = (session?.exerciseIds ?? const <String>[]).cast<String>();
+        final exercises = exerciseService.getExercisesByIds(exerciseIds);
+        final kcal = workoutService.estimateCaloriesForWorkout(workout: w, exercises: exercises, weightKg: weightKg);
+        if (kcal != null) {
+          sum += kcal;
+          any = true;
+        }
+      }
+      if (any) workoutKcalTotal = sum;
+    }
+
+    final total = (stepsKcal ?? 0) + (workoutKcalTotal ?? 0);
+    final hasAny = (stepsKcal != null) || (workoutKcalTotal != null);
+
+    return Card(
+      child: Padding(
+        padding: AppSpacing.paddingMd,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: cs.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Icon(Icons.local_fire_department, color: cs.onTertiaryContainer),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Calorías de hoy', style: context.textStyles.titleMedium?.semiBold),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        hasAny ? 'Total estimado (pasos + entreno)' : 'Añade tus pasos y registra un entreno para ver el total',
+                        style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Text(
+                    hasAny ? '${total.toStringAsFixed(0)} kcal' : '--',
+                    style: context.textStyles.titleMedium?.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _CaloriesBreakdownRow(
+              icon: Icons.directions_walk,
+              label: 'Pasos',
+              value: stepsKcal != null ? '${stepsKcal.toStringAsFixed(0)} kcal' : '--',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _CaloriesBreakdownRow(
+              icon: Icons.fitness_center,
+              label: 'Entreno',
+              value: workoutKcalTotal != null ? '${workoutKcalTotal.toStringAsFixed(0)} kcal' : '--',
+            ),
+            if (weightKg == null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Para estimar kcal necesitas peso (manual o Apple Health).',
+                style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CaloriesBreakdownRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _CaloriesBreakdownRow({required this.icon, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: cs.onSurfaceVariant),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(child: Text(label, style: context.textStyles.bodyMedium?.copyWith(color: cs.onSurfaceVariant))),
+        Text(value, style: context.textStyles.bodyMedium?.semiBold),
+      ],
+    );
+  }
+}
+
+class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
+  final _stepsController = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _stepsController.dispose();
+    super.dispose();
+  }
+
+  DateTime _startOfToday() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  int? _parseSteps(String raw) {
+    final cleaned = raw.trim();
+    if (cleaned.isEmpty) return null;
+    final v = int.tryParse(cleaned);
+    if (v == null) return null;
+    if (v < 0 || v > 200000) return null;
+    return v;
+  }
+
+  Future<void> _saveSteps() async {
+    final userService = context.read<UserService>();
+    final bodyMetricsService = context.read<BodyMetricsService>();
+    final user = userService.currentUser;
+    if (user == null) return;
+
+    final steps = _parseSteps(_stepsController.text);
+    if (_stepsController.text.trim().isNotEmpty && steps == null) {
+      setState(() => _error = 'Pasos inválidos (0–200000)');
+      return;
+    }
+
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
+
+    try {
+      await bodyMetricsService.upsertTodayMetric(userId: user.id, steps: steps);
+      if (!mounted) return;
+      FocusScope.of(context).unfocus();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pasos guardados')));
+    } catch (e) {
+      debugPrint('Failed to save today steps: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron guardar los pasos')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userService = context.watch<UserService>();
+    final bodyMetricsService = context.watch<BodyMetricsService>();
+    final cs = Theme.of(context).colorScheme;
+    final user = userService.currentUser;
+    if (user == null) return const SizedBox.shrink();
+
+    final today = _startOfToday();
+    final todayMetric = bodyMetricsService.metrics
+        .where((m) => m.date.year == today.year && m.date.month == today.month && m.date.day == today.day)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final todaySteps = todayMetric.isNotEmpty ? todayMetric.first.steps : null;
+
+    if (_stepsController.text.isEmpty && todaySteps != null) {
+      // Keep the field in sync when returning to Home.
+      _stepsController.text = todaySteps.toString();
+    }
+
+    final parsedSteps = _parseSteps(_stepsController.text) ?? todaySteps;
+    final latest = bodyMetricsService.getLatestMetric();
+    final kcal = (parsedSteps != null)
+        ? bodyMetricsService.estimateKcalFromSteps(
+            steps: parsedSteps,
+            userUsesKg: user.useKg,
+            weight: latest?.weight,
+            heightCm: user.heightCm,
+            sex: user.sex,
+          )
+        : null;
+
+    return Card(
+      child: Padding(
+        padding: AppSpacing.paddingMd,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: cs.secondaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Icon(Icons.directions_walk, color: cs.onSecondaryContainer),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Pasos de hoy', style: context.textStyles.titleMedium?.semiBold),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        todaySteps != null ? 'Guardados: $todaySteps' : 'Añádelos rápido sin ir a Settings',
+                        style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _saving ? null : _saveSteps,
+                  child: _saving ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Guardar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _stepsController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Pasos',
+                hintText: 'Ej. 8000',
+                errorText: _error,
+                prefixIcon: Icon(Icons.edit, color: cs.onSurfaceVariant),
+              ),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+                setState(() {});
+              },
+              onSubmitted: (_) => _saving ? null : _saveSteps,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Icon(Icons.local_fire_department, size: 18, color: cs.tertiary),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    kcal != null
+                        ? 'Estimación: ${kcal.toStringAsFixed(0)} kcal (según tu peso/altura)'
+                        : 'Para estimar kcal, guarda también tu peso (puede venir de Apple Health).',
+                    style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

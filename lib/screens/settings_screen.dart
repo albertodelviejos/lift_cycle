@@ -20,6 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
   final _bodyFatController = TextEditingController();
+  final _stepsController = TextEditingController();
 
   DateTime? _birthDate;
   String? _sex;
@@ -36,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _heightController.dispose();
     _weightController.dispose();
     _bodyFatController.dispose();
+    _stepsController.dispose();
     super.dispose();
   }
 
@@ -60,6 +62,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     if (latest != null && _bodyFatController.text.isEmpty && latest.bodyFat != null) {
       _bodyFatController.text = latest.bodyFat!.toStringAsFixed(latest.bodyFat!.truncateToDouble() == latest.bodyFat ? 0 : 1);
+    }
+    if (latest != null && _stepsController.text.isEmpty && latest.steps != null) {
+      _stepsController.text = latest.steps!.toString();
     }
   }
 
@@ -156,6 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final height = _parseNullableDouble(_heightController.text);
     final weight = _parseNullableDouble(_weightController.text);
     final bodyFat = _parseNullableDouble(_bodyFatController.text);
+    final steps = int.tryParse(_stepsController.text.trim());
 
     if (height != null && (height < 50 || height > 260)) {
       setState(() => _profileError = 'Altura inválida (usa cm: 50–260)');
@@ -167,6 +173,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     if (bodyFat != null && (bodyFat < 0 || bodyFat > 80)) {
       setState(() => _profileError = '% grasa inválido (0–80)');
+      return;
+    }
+    if (_stepsController.text.trim().isNotEmpty && (steps == null || steps < 0 || steps > 200000)) {
+      setState(() => _profileError = 'Pasos inválidos (0–200000)');
       return;
     }
 
@@ -186,8 +196,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
 
       // Save weight/body fat as a body_metrics entry for today.
-      if (weight != null || bodyFat != null) {
-        await bodyMetricsService.upsertTodayMetric(userId: user.id, weight: weight, bodyFat: bodyFat);
+      if (weight != null || bodyFat != null || steps != null) {
+        await bodyMetricsService.upsertTodayMetric(userId: user.id, weight: weight, bodyFat: bodyFat, steps: steps);
       }
 
       if (mounted) {
@@ -427,6 +437,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       prefixIcon: Icon(Icons.percent_outlined),
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _stepsController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Pasos (hoy)',
+                      prefixIcon: Icon(Icons.directions_walk_outlined),
+                    ),
+                  ),
                   if (_profileError != null) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Align(
@@ -455,7 +474,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Tip: el peso se guarda como medición de hoy (body metrics).',
+                    'Tip: peso, grasa y pasos se guardan como medición de hoy (body metrics).',
                     style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                   ),
                 ],
@@ -483,33 +502,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: Icon(Icons.favorite, color: Theme.of(context).colorScheme.error),
-                  title: const Text('Apple Health'),
-                  subtitle: Text(bodyMetricsService.isHealthConnected ? 'Connected' : 'Not connected'),
-                  trailing: bodyMetricsService.isHealthConnected
-                      ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.tertiary)
-                      : null,
-                  onTap: () async {
-                    if (!bodyMetricsService.isHealthConnected) {
-                      final granted = await bodyMetricsService.requestHealthPermissions();
-                      if (granted && context.mounted) {
-                        await bodyMetricsService.syncFromHealth(userService.currentUser!.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Apple Health connected and synced')),
-                          );
-                        }
-                      }
-                    } else {
-                      await bodyMetricsService.syncFromHealth(userService.currentUser!.id);
-                      if (context.mounted) {
+                Opacity(
+                  opacity: bodyMetricsService.isAppleHealthSupported ? 1 : 0.6,
+                  child: ListTile(
+                    leading: Icon(Icons.favorite, color: Theme.of(context).colorScheme.error),
+                    title: const Text('Apple Health'),
+                    subtitle: Text(
+                      bodyMetricsService.isAppleHealthSupported
+                          ? (bodyMetricsService.isHealthConnected ? 'Connected' : 'Not connected')
+                          : (kIsWeb ? 'Not available on web preview' : 'Only available on iOS'),
+                    ),
+                    trailing: bodyMetricsService.isHealthConnected
+                        ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.tertiary)
+                        : null,
+                    onTap: () async {
+                      if (!bodyMetricsService.isAppleHealthSupported) {
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Data synced from Apple Health')),
+                          const SnackBar(content: Text('Apple Health solo funciona en un iPhone (HealthKit). En el preview web no se puede conectar.')),
                         );
+                        return;
                       }
-                    }
-                  },
+
+                      final userId = userService.currentUser?.id;
+                      if (userId == null) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Necesitas iniciar sesión para sincronizar.')),
+                        );
+                        return;
+                      }
+
+                      try {
+                        if (!bodyMetricsService.isHealthConnected) {
+                          final granted = await bodyMetricsService.requestHealthPermissions();
+                          if (!granted) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Permisos no concedidos. Revisa permisos de Salud en Ajustes.')),
+                            );
+                            return;
+                          }
+                        }
+
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sincronizando con Apple Health...')));
+
+                        await bodyMetricsService.syncFromHealth(userId);
+
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Apple Health sincronizado (peso, grasa y pasos).')),
+                        );
+                      } catch (e) {
+                        debugPrint('Apple Health sync failed: $e');
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('No se pudo sincronizar. Revisa permisos de Salud y vuelve a intentar.')),
+                          );
+                      }
+                    },
+                  ),
                 ),
               ],
             ),

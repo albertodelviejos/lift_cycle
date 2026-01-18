@@ -11,6 +11,7 @@ import 'package:lift_cycle/models/workout_log.dart';
 import 'package:lift_cycle/models/set_log.dart';
 import 'package:lift_cycle/theme.dart';
 import 'package:lift_cycle/widgets/in_app_webview_sheet.dart';
+import 'package:lift_cycle/widgets/youtube_inline_player.dart';
 
 class WorkoutSessionScreen extends StatefulWidget {
   final String sessionTypeId;
@@ -454,15 +455,25 @@ class ExerciseBlock extends StatelessWidget {
 
             if ((exercise.videoUrl as String?)?.trim().isNotEmpty ?? false) ...[
               const SizedBox(height: AppSpacing.sm),
-              _KeyValueRow(
-                label: 'Video',
-                value: (exercise.videoUrl as String).trim(),
-                icon: Icons.link,
-                onTap: () => InAppWebViewSheet.show(
-                  context,
-                  url: (exercise.videoUrl as String).trim(),
-                  title: exercise.name as String? ?? 'Video',
-                ),
+              Builder(
+                builder: (context) {
+                  final url = (exercise.videoUrl as String).trim();
+                  final youtubeId = YoutubeInlinePlayer.extractVideoId(url);
+                  if (youtubeId != null) {
+                    return YoutubeInlinePlayer(url: url, title: exercise.name as String? ?? 'Video');
+                  }
+
+                  return _KeyValueRow(
+                    label: 'Video',
+                    value: url,
+                    icon: Icons.link,
+                    onTap: () => InAppWebViewSheet.show(
+                      context,
+                      url: url,
+                      title: exercise.name as String? ?? 'Video',
+                    ),
+                  );
+                },
               ),
             ],
 
