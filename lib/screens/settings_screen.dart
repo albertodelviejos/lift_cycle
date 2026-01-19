@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lift_cycle/auth/supabase_auth_manager.dart';
 import 'package:lift_cycle/nav.dart';
 import 'package:lift_cycle/services/user_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/theme.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -30,6 +32,122 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool _savingProfile = false;
   String? _profileError;
+
+  bool _loadingLegsShortcut = false;
+  bool? _legsShortcutUsed;
+
+  String _legsShortcutKey(String userId) => 'force_session_legs_2_used:$userId';
+
+  Future<void> _loadLegsShortcutUsed() async {
+    final userId = context.read<UserService>().currentUser?.id;
+    if (userId == null) return;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final used = prefs.getBool(_legsShortcutKey(userId)) ?? false;
+      if (mounted) setState(() => _legsShortcutUsed = used);
+    } catch (e) {
+      debugPrint('SettingsScreen: failed to read legs shortcut prefs: $e');
+      // If prefs fail (e.g., plugin issue on some platforms), default to not used.
+      if (mounted) setState(() => _legsShortcutUsed = false);
+    }
+  }
+
+  String? _findLegs2SessionTypeId() {
+    final programService = context.read<ProgramService>();
+    final activeProgram = programService.activeProgram;
+    if (activeProgram == null) return null;
+
+    final sessions = programService.getSessionsForProgram(activeProgram.id);
+    // Match rules (flexible):
+    // - label == "2" AND name contains "legs" (case-insensitive)
+    // - OR name contains "legs #2" / "legs 2"
+    for (final s in sessions) {
+      final name = s.name.trim().toLowerCase();
+      final label = s.label.trim();
+      final looksLikeLegs = name.contains('legs');
+      final looksLikeTwo = label == '2' || name.contains('#2') || name.contains(' 2') || name.contains('2 ');
+      if (looksLikeLegs && looksLikeTwo) return s.id;
+    }
+    return null;
+  }
+
+  Future<void> _startLegs2Once() async {
+    final user = context.read<UserService>().currentUser;
+    if (user == null) return;
+
+    if (_legsShortcutUsed == true) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Este acceso ya se usó.')));
+      return;
+    }
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) {
+        final theme = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: AppSpacing.paddingLg,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Acceso especial', style: context.textStyles.titleLarge?.semiBold),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Esto iniciará la sesión "Legs #2" de tu programa activo.\n\n'
+                  'Es un atajo de una sola vez y luego se desactivará.',
+                  style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    Expanded(child: OutlinedButton(onPressed: () => context.pop(false), child: const Text('Cancelar'))),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: FilledButton(onPressed: () => context.pop(true), child: const Text('Iniciar'))),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _loadingLegsShortcut = true);
+    try {
+      final sessionTypeId = _findLegs2SessionTypeId();
+      if (sessionTypeId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No encontré una sesión "Legs #2" en tu programa activo.')),
+        );
+        return;
+      }
+
+      // Mark as used BEFORE navigating to avoid double taps.
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_legsShortcutKey(user.id), true);
+      } catch (e) {
+        debugPrint('SettingsScreen: failed to persist legs shortcut prefs: $e');
+      }
+
+      if (!mounted) return;
+      setState(() => _legsShortcutUsed = true);
+      context.push('${AppRoutes.workout}/$sessionTypeId');
+    } catch (e, st) {
+      debugPrint('SettingsScreen: start legs #2 failed: $e');
+      debugPrint('$st');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo iniciar la sesión.')),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingLegsShortcut = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -65,6 +183,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     if (latest != null && _stepsController.text.isEmpty && latest.steps != null) {
       _stepsController.text = latest.steps!.toString();
+    }
+
+    // Load one-time shortcut state once the user is available.
+    if (_legsShortcutUsed == null) {
+      _loadLegsShortcutUsed();
     }
   }
 
@@ -217,6 +340,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final userService = context.watch<UserService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
+    // Keep ProgramService in scope so the one-time shortcut can find sessions.
+    context.watch<ProgramService>();
     final useKg = userService.currentUser?.useKg ?? true;
     final cs = Theme.of(context).colorScheme;
     final user = userService.currentUser;
@@ -563,6 +688,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       }
                     },
                   ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Accesos especiales', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                    child: Icon(Icons.bolt, color: cs.onPrimaryContainer),
+                  ),
+                  title: const Text('Iniciar “Legs #2” (solo 1 vez)'),
+                  subtitle: Text(
+                    (_legsShortcutUsed ?? false) ? 'Ya usado' : 'Solo para esta vez, en tu cuenta',
+                    style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
+                  ),
+                  trailing: _loadingLegsShortcut
+                      ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: cs.primary))
+                      : Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  onTap: (user == null || _loadingLegsShortcut || (_legsShortcutUsed ?? false)) ? null : _startLegs2Once,
                 ),
               ],
             ),
