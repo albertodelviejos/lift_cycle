@@ -169,6 +169,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   }
 
   Future<void> _completeWorkout() async {
+    // Ensure keyboard is dismissed before attempting to complete.
+    FocusManager.instance.primaryFocus?.unfocus();
     if (_currentWorkout == null) return;
 
     final workoutService = context.read<WorkoutService>();
@@ -332,29 +334,39 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: AppSpacing.paddingMd,
-        child: Column(
-          children: exercises.map((exercise) {
-            final sets = _exerciseSets[exercise.id] ?? [];
-            final hints = _exerciseSetHints[exercise.id] ?? const <SetLog?>[];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              child: ExerciseBlock(
-                exercise: exercise,
-                sets: sets,
-                setHints: hints,
-                onUpdateSet: (set) => _updateSet(exercise.id, set),
-              ),
-            );
-          }).toList(),
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: AppSpacing.paddingMd,
+          child: Column(
+            children: exercises.map((exercise) {
+              final sets = _exerciseSets[exercise.id] ?? [];
+              final hints = _exerciseSetHints[exercise.id] ?? const <SetLog?>[];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                child: ExerciseBlock(
+                  exercise: exercise,
+                  sets: sets,
+                  setHints: hints,
+                  onUpdateSet: (set) => _updateSet(exercise.id, set),
+                ),
+              );
+            }).toList(),
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: AppSpacing.paddingMd,
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: AppSpacing.paddingMd.add(EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom)),
           child: FilledButton(
-            onPressed: _completeWorkout,
+            onPressed: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              _completeWorkout();
+            },
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
             child: const Text('Complete Workout'),
           ),
