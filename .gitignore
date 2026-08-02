@@ -46,3 +46,8 @@ app.*.map.json
 
 .prompt_attachments
 *.hologram.dart
+# agent-runner
+.claude/worktrees/
+.agent-result.json
+.agent-prompt.md
+.agent-run.log

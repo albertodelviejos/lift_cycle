@@ -1,0 +1,8 @@
+# Ficheros gitignorados que cada worktree nuevo necesita: un checkout limpio
+# no los trae. Sintaxis de .gitignore; sólo se copian los que además estén
+# gitignorados, así que un fichero trackeado nunca se duplica.
+#
+# Aquí hay poco que copiar: no hay .env ni ficheros de Firebase, y casi todo
+# lo demás lo regenera `flutter pub get`. local.properties lleva la ruta del
+# SDK de Android y ahorra un fallo de gradle en el primer build.
+android/local.properties
