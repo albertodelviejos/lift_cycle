@@ -4,6 +4,13 @@ cd "$(dirname "$0")/.."
 # An isolated disposable database; never uses application credentials.
 container="liftcycle-integrity-test-$$"
 image="public.ecr.aws/supabase/postgres:17.6.1.167"
+# Hosted CI runners can hit the public ECR anonymous pull limit.
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  if ! docker pull "$image"; then
+    image="supabase/postgres:17.6.1.167"
+    docker pull "$image"
+  fi
+fi
 docker run -d --name "$container" -e POSTGRES_PASSWORD=local-test "$image" postgres -c config_file=/etc/postgresql/postgresql.conf >/dev/null
 trap 'docker rm -f "$container" >/dev/null' EXIT
 for attempt in {1..30}; do
