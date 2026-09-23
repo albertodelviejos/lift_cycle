@@ -70,7 +70,7 @@ sobre retención operativa del proveedor.
 Nuevas dependencias directas: `image_picker` y `mobile_scanner`. Los permisos de
 cámara/fototeca están declarados. Ejecutar `flutter pub get` y `pod install` en la
 máquina de release para actualizar los pods antes de la compilación iOS. El
-Podfile.lock existente no se ha regenerado en Linux.
+Podfile.lock está actualizado con la compilación firmada 1.1.0 (17) de macOS.
 
 ## Puente OAuth en openhands
 
