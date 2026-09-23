@@ -51,3 +51,9 @@ app.*.map.json
 .agent-result.json
 .agent-prompt.md
 .agent-run.log
+
+# Apple signing material
+*.p12
+*.p8
+*.mobileprovision
+*.keychain-db

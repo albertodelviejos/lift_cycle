@@ -26,12 +26,12 @@ CREATE POLICY "Users can view own profile"
 
 CREATE POLICY "Users can insert own profile"
   ON users FOR INSERT
-  WITH CHECK (true);
+  WITH CHECK (auth.uid() = id);
 
 CREATE POLICY "Users can update own profile"
   ON users FOR UPDATE
   USING (auth.uid() = id)
-  WITH CHECK (true);
+  WITH CHECK (auth.uid() = id);
 
 CREATE POLICY "Users can delete own profile"
   ON users FOR DELETE

@@ -24,8 +24,6 @@ class Program {
   });
 
   Map<String, dynamic> toJson() {
-    // `max_cycles` is intentionally optional to keep backward compatibility
-    // with databases that haven't added the column yet.
     final json = <String, dynamic>{
       'id': id,
       'user_id': userId,
@@ -35,7 +33,7 @@ class Program {
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
-    if (maxCycles != null) json['max_cycles'] = maxCycles;
+    json['max_cycles'] = maxCycles;
     return json;
   }
 

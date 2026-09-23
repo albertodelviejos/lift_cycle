@@ -137,7 +137,7 @@ class _ExerciseListTile extends StatelessWidget {
     return confirmed ?? false;
   }
 
-  Future<void> _delete(BuildContext context, {required String? userId}) async {
+  Future<bool> _delete(BuildContext context, {required String? userId}) async {
     try {
       await context.read<ExerciseService>().deleteExercise(exercise.id);
       if (context.mounted) {
@@ -145,6 +145,7 @@ class _ExerciseListTile extends StatelessWidget {
           SnackBar(content: Text('Ejercicio eliminado: ${exercise.name}')),
         );
       }
+      return true;
     } catch (e) {
       debugPrint('Delete exercise error: $e');
       if (context.mounted) {
@@ -152,13 +153,14 @@ class _ExerciseListTile extends StatelessWidget {
         final isFk = msg.contains('foreign key') || msg.contains('violates foreign key') || msg.contains('23503');
         final isRls = msg.contains('permission') || msg.contains('rls') || msg.contains('row-level') || msg.contains('42501');
         final text = isFk
-            ? 'No se pudo eliminar: el ejercicio está siendo usado en alguna sesión/programa.'
+            ? 'No se puede eliminar un ejercicio con historial de entrenamientos.'
             : isRls
                 ? 'No se pudo eliminar por permisos (RLS).'
                 : 'No se pudo eliminar.';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
         if (userId != null) await context.read<ExerciseService>().loadExercises(userId);
       }
+      return false;
     }
   }
 
@@ -192,8 +194,10 @@ class _ExerciseListTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: Icon(Icons.delete_outline, color: cs.onErrorContainer),
       ),
-      confirmDismiss: (_) => _confirmDelete(context),
-      onDismissed: (_) => _delete(context, userId: userId),
+      confirmDismiss: (_) async {
+        if (!await _confirmDelete(context) || !context.mounted) return false;
+        return _delete(context, userId: userId);
+      },
       child: Card(
         child: ListTile(
           title: Text(exercise.name),
@@ -464,7 +468,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
         final isFk = msg.contains('foreign key') || msg.contains('violates foreign key') || msg.contains('23503');
         final isRls = msg.contains('permission') || msg.contains('rls') || msg.contains('row-level') || msg.contains('42501');
         final text = isFk
-            ? 'No se pudo eliminar: el ejercicio está siendo usado en alguna sesión/programa.'
+            ? 'No se puede eliminar un ejercicio con historial de entrenamientos.'
             : isRls
                 ? 'No se pudo eliminar por permisos (RLS).'
                 : 'No se pudo eliminar.';

@@ -206,7 +206,7 @@ class _ProgramsBody extends StatelessWidget {
                       } catch (e) {
                         debugPrint('Failed to delete session: $e');
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to delete session')));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().contains('foreign key') ? 'This session has workout history and cannot be deleted.' : 'Failed to delete session')));
                         }
                       }
                     },

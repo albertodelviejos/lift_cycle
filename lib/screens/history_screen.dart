@@ -335,7 +335,7 @@ class WorkoutDetailScreen extends StatelessWidget {
                         const SizedBox(height: AppSpacing.md),
                         ...exerciseSets.map((set) => Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                          child: Text('Set ${set.setNumber}: ${set.weight}kg × ${set.reps} reps', style: context.textStyles.bodyMedium),
+                          child: Text('Set ${set.setNumber}: ${set.weight} ${user?.useKg == false ? 'lb' : 'kg'} × ${set.reps} reps', style: context.textStyles.bodyMedium),
                         )),
                       ],
                     ),

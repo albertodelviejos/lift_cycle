@@ -51,7 +51,7 @@ class UserService extends ChangeNotifier {
     try {
       await SupabaseService.update(
         'users',
-        user.toJson(),
+        user.toJson()..remove('use_kg'),
         filters: {'id': user.id},
       );
       _currentUser = user;
@@ -65,10 +65,10 @@ class UserService extends ChangeNotifier {
   Future<void> toggleUnits() async {
     if (_currentUser == null) return;
     
-    final updated = _currentUser!.copyWith(
-      useKg: !_currentUser!.useKg,
-      updatedAt: DateTime.now(),
-    );
-    await updateUser(updated);
+    final data = await SupabaseConfig.client.rpc('change_weight_units', params: {
+      'p_use_kg': !_currentUser!.useKg,
+    });
+    _currentUser = User.fromJson(Map<String, dynamic>.from(data as Map));
+    notifyListeners();
   }
 }

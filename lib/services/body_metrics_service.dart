@@ -83,7 +83,7 @@ class BodyMetricsService extends ChangeNotifier {
 
   DateTime _endOfDay(DateTime dt) => DateTime(dt.year, dt.month, dt.day, 23, 59, 59, 999);
 
-  Future<void> syncFromHealth(String userId) async {
+  Future<void> syncFromHealth(String userId, {required bool userUsesKg}) async {
     if (!isAppleHealthSupported) {
       debugPrint('syncFromHealth skipped: Apple Health not supported on this platform.');
       return;
@@ -135,7 +135,7 @@ class BodyMetricsService extends ChangeNotifier {
         if (data.type == HealthDataType.WEIGHT) {
           final v = _numericValueToDouble(data);
           if (v != null) {
-            metricsByDate[dateKey] = existingMetric.copyWith(weight: v, updatedAt: DateTime.now());
+            metricsByDate[dateKey] = existingMetric.copyWith(weight: userUsesKg ? v : v / 0.45359237, updatedAt: DateTime.now());
           }
         } else if (data.type == HealthDataType.BODY_FAT_PERCENTAGE) {
           final v = _numericValueToDouble(data);
@@ -170,7 +170,10 @@ class BodyMetricsService extends ChangeNotifier {
         );
 
         if (existingIndex != -1) {
-          await updateMetric(metric.copyWith(id: _metrics[existingIndex].id));
+          await updateMetric(_metrics[existingIndex].copyWith(
+            weight: metric.weight, bodyFat: metric.bodyFat, steps: metric.steps,
+            source: metric.source, updatedAt: syncNow,
+          ));
         } else {
           await addMetric(metric);
         }

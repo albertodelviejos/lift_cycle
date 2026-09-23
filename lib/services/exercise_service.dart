@@ -37,38 +37,11 @@ class ExerciseService extends ChangeNotifier {
     }
   }
 
-  void _warnIfExerciseNotPersisted(Exercise intended, Exercise stored) {
-    final missing = <String>[];
-    if (intended.videoUrl != null && stored.videoUrl == null) missing.add('video_url');
-    if (intended.lastSetIntensityTechnique != null && stored.lastSetIntensityTechnique == null) {
-      missing.add('last_set_intensity_technique');
-    }
-    if (intended.warmupSets != null && stored.warmupSets == null) missing.add('warmup_sets');
-    if (intended.workingSets != null && stored.workingSets == null) missing.add('working_sets');
-    if (intended.repsMin != null && stored.repsMin == null) missing.add('reps_min');
-    if (intended.repsMax != null && stored.repsMax == null) missing.add('reps_max');
-    if (intended.earlySetRpe != null && stored.earlySetRpe == null) missing.add('early_set_rpe');
-    if (intended.lastSetRpe != null && stored.lastSetRpe == null) missing.add('last_set_rpe');
-    if (intended.restSeconds != null && stored.restSeconds == null) missing.add('rest_seconds');
-    if (intended.notes != null && stored.notes == null) missing.add('notes');
-
-    if (missing.isNotEmpty) {
-      debugPrint(
-        'ExerciseService: some exercise fields were not persisted. Likely missing columns in Supabase table "exercises": $missing',
-      );
-    }
-  }
-
-  /// Inserts an exercise and returns the stored representation from Supabase.
-  ///
-  /// Note: SupabaseService may drop unknown columns if your table schema is
-  /// missing fields. Returning the stored row helps keep the app state aligned
-  /// with what is actually persisted.
+  /// Inserts an exercise and returns the stored representation.
   Future<Exercise> addExercise(Exercise exercise) async {
     try {
       final results = await SupabaseService.insert('exercises', exercise.toJson());
-      final stored = results.isNotEmpty ? Exercise.fromJson(results.first) : exercise;
-      _warnIfExerciseNotPersisted(exercise, stored);
+      final stored = Exercise.fromJson(results.single);
       _exercises.add(stored);
       notifyListeners();
       return stored;
@@ -87,8 +60,7 @@ class ExerciseService extends ChangeNotifier {
         filters: {'id': exercise.id},
       );
 
-      final stored = results.isNotEmpty ? Exercise.fromJson(results.first) : exercise;
-      _warnIfExerciseNotPersisted(exercise, stored);
+      final stored = Exercise.fromJson(results.single);
       
       final index = _exercises.indexWhere((e) => e.id == exercise.id);
       if (index != -1) {

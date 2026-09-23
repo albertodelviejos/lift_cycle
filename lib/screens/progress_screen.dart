@@ -44,6 +44,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final programService = context.watch<ProgramService>();
     final userService = context.watch<UserService>();
     final user = userService.currentUser;
+    final unit = user?.useKg == false ? 'lb' : 'kg';
     final start = _dateRange?.start;
     final end = _dateRange?.end;
 
@@ -95,7 +96,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   end: end,
                   sessionTypeId: _selectedSessionTypeId,
                 ),
-                valueFormatter: (v) => '${v.toStringAsFixed(1)} kg',
+                valueFormatter: (v) => '${v.toStringAsFixed(1)} $unit',
                 color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -107,7 +108,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   end: end,
                   sessionTypeId: _selectedSessionTypeId,
                 ),
-                valueFormatter: (v) => '${v.toStringAsFixed(1)} kg',
+                valueFormatter: (v) => '${v.toStringAsFixed(1)} $unit',
                 color: Theme.of(context).colorScheme.secondary,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -357,7 +358,7 @@ class RepPrAtWeightCard extends StatelessWidget {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: onChanged,
                     decoration: InputDecoration(
-                      labelText: 'kg',
+                      labelText: context.watch<UserService>().currentUser?.useKg == false ? 'lb' : 'kg',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
                       isDense: true,
                     ),

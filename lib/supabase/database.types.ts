@@ -23,6 +23,7 @@ export type Database = {
           source: string
           updated_at: string
           user_id: string
+          steps: number | null
           weight: number | null
         }
         Insert: {
@@ -33,6 +34,7 @@ export type Database = {
           source?: string
           updated_at?: string
           user_id: string
+          steps?: number | null
           weight?: number | null
         }
         Update: {
@@ -43,6 +45,7 @@ export type Database = {
           source?: string
           updated_at?: string
           user_id?: string
+          steps?: number | null
           weight?: number | null
         }
         Relationships: [
@@ -371,7 +374,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      complete_workout: {
+        Args: { p_workout_id: string; p_sets: Json; p_use_kg: boolean }
+        Returns: undefined
+      }
+      change_weight_units: {
+        Args: { p_use_kg: boolean }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
