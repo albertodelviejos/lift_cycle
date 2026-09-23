@@ -15,7 +15,7 @@ En GitHub → Settings → Environments, crear `testflight`. Añadir la variable
 
 | Variable | Contenido |
 | --- | --- |
-| `APPLE_TEAM_ID` | B72WKS95MN (equipo utilizado por ORBITS / FlutterLab) |
+| `APPLE_TEAM_ID` | 3X7T7UA9D4 (FlutterLab OU) |
 
 Y estos secretos (nunca subir los archivos al repo):
 
@@ -41,7 +41,7 @@ gh secret set APPLE_PROVISIONING_PROFILE --env testflight --repo albertodelviejo
 gh secret set APPLE_API_KEY_P8 --env testflight --repo albertodelviejos/lift_cycle < AuthKey_KEYID.p8
 gh secret set APPLE_API_KEY --env testflight --repo albertodelviejos/lift_cycle
 gh secret set APPLE_API_ISSUER --env testflight --repo albertodelviejos/lift_cycle
-gh variable set APPLE_TEAM_ID --env testflight --repo albertodelviejos/lift_cycle --body B72WKS95MN
+gh variable set APPLE_TEAM_ID --env testflight --repo albertodelviejos/lift_cycle --body 3X7T7UA9D4
 ```
 
 El pipeline comprueba equipo, bundle ID, caducidad, tipo de perfil y HealthKit.
