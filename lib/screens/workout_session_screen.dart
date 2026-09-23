@@ -28,6 +28,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   // Previous workout values for this exact exercise, used as UI hints (not prefilled values).
   final Map<String, List<SetLog?>> _exerciseSetHints = {};
   bool _isLoading = true;
+  bool _isSaving = false;
+  bool _workoutUsesKg = true;
   String? _loadError;
 
   int _defaultSetCountForExercise(dynamic exercise) {
@@ -153,6 +155,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       if (!mounted) return;
       setState(() {
         _currentWorkout = workout;
+        _workoutUsesKg = user.useKg;
         _isLoading = false;
         _loadError = null;
       });
@@ -171,12 +174,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   Future<void> _completeWorkout() async {
     // Ensure keyboard is dismissed before attempting to complete.
     FocusManager.instance.primaryFocus?.unfocus();
-    if (_currentWorkout == null) return;
+    if (_currentWorkout == null || _isSaving) return;
 
     final workoutService = context.read<WorkoutService>();
 
     final allSets = _exerciseSets.values.expand((v) => v).toList();
-    final validSets = allSets.where((s) => s.weight > 0 && s.reps > 0).toList();
+    final validSets = allSets.where((s) => s.weight > 0 && s.weight.isFinite && s.reps > 0).toList();
 
     if (validSets.isEmpty) {
       if (!mounted) return;
@@ -203,11 +206,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       if (proceed != true) return;
     }
 
+    if (!mounted || _isSaving) return;
+    setState(() => _isSaving = true);
     try {
-      for (final set in validSets) {
-        await workoutService.addSet(set);
-      }
-      await workoutService.completeWorkout(_currentWorkout!.id);
+      await workoutService.completeWorkout(
+        _currentWorkout!.id, sets: validSets, useKg: _workoutUsesKg,
+      );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -219,8 +223,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       debugPrint('$st');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save workout. Please try again.')),
+        SnackBar(content: Text(e.toString().contains('units_changed')
+            ? 'Weight units changed. Switch back to the original units before saving.'
+            : 'Could not save workout. Please try again.')),
       );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -309,7 +317,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () async {
+            onPressed: _isSaving ? null : () async {
               final confirmed = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
@@ -363,12 +371,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           curve: Curves.easeOut,
           padding: AppSpacing.paddingMd.add(EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom)),
           child: FilledButton(
-            onPressed: () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              _completeWorkout();
-            },
+            onPressed: _isSaving ? null : _completeWorkout,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-            child: const Text('Complete Workout'),
+            child: Text(_isSaving ? 'Saving...' : 'Complete Workout'),
           ),
         ),
       ),
@@ -505,7 +510,7 @@ class ExerciseBlock extends StatelessWidget {
               Row(
                 children: [
                   const SizedBox(width: 40),
-                  Expanded(child: Text('Weight', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center)),
+                  Expanded(child: Text('Weight (${context.watch<UserService>().currentUser?.useKg == false ? 'lb' : 'kg'})', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center)),
                   Expanded(child: Text('Reps', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center)),
                   const SizedBox(width: 8),
                 ],

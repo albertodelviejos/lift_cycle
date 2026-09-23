@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lift_cycle/auth/supabase_auth_manager.dart';
 import 'package:lift_cycle/nav.dart';
 import 'package:lift_cycle/services/user_service.dart';
+import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/theme.dart';
@@ -31,6 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _nameError;
 
   bool _savingProfile = false;
+  bool _changingUnits = false;
   String? _profileError;
 
   bool _loadingSpecialShortcut = false;
@@ -587,7 +589,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: (_savingProfile || user == null) ? null : _saveProfile,
+                      onPressed: (_savingProfile || _changingUnits || user == null) ? null : _saveProfile,
                       icon: _savingProfile
                           ? SizedBox(
                               width: 18,
@@ -617,7 +619,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: const Text('Use Kilograms'),
                   subtitle: Text(useKg ? 'Currently using kg' : 'Currently using lb'),
                   value: useKg,
-                  onChanged: (value) => userService.toggleUnits(),
+                  onChanged: (_changingUnits || _savingProfile) ? null : (_) async {
+                    final workouts = context.read<WorkoutService>();
+                    final metrics = context.read<BodyMetricsService>();
+                    setState(() => _changingUnits = true);
+                    try {
+                      await userService.toggleUnits();
+                      final user = userService.currentUser!;
+                      await Future.wait([workouts.loadWorkouts(user.id), metrics.loadMetrics(user.id)]);
+                      if (mounted) {
+                        _weightController.clear();
+                        setState(() {});
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not change weight units. Please retry.')));
+                      }
+                    } finally {
+                      if (mounted) setState(() => _changingUnits = false);
+                    }
+                  },
                 ),
               ],
             ),
@@ -674,7 +695,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sincronizando con Apple Health...')));
 
-                        await bodyMetricsService.syncFromHealth(userId);
+                        await bodyMetricsService.syncFromHealth(userId, userUsesKg: useKg);
 
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(

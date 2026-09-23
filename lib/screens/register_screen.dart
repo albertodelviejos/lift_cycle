@@ -39,8 +39,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       if (!_formKey.currentState!.validate()) return;
       final auth = context.read<SupabaseAuthManager>();
-      await auth.createAccountWithEmail(context, _emailController.text.trim(), _passwordController.text);
-      if (mounted) context.go(AppRoutes.home);
+      final user = await auth.createAccountWithEmail(context, _emailController.text.trim(), _passwordController.text);
+      if (mounted) {
+        context.go(user == null ? AppRoutes.login : AppRoutes.home);
+        if (user == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Revisa tu email para confirmar la cuenta antes de iniciar sesión.')),
+          );
+        }
+      }
     } catch (e) {
       debugPrint('Register failed: $e');
       if (mounted) {

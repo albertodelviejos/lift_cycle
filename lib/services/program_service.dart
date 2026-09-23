@@ -319,8 +319,6 @@ class ProgramService extends ChangeNotifier {
     if (program == null) return;
 
     try {
-      // Delete child session templates first to avoid orphan rows.
-      await SupabaseService.delete('session_types', filters: {'program_id': programId});
       await SupabaseService.delete('programs', filters: {'id': programId});
 
       final wasActive = program.isActive;

@@ -21,69 +21,6 @@ class SupabaseConfig {
 
 /// Generic database service for CRUD operations
 class SupabaseService {
-  static String? _extractMissingColumn(String message) {
-    // Example: "Could not find the 'early_set_rpe' column of 'exercises' in the schema cache"
-    final match = RegExp(r"Could not find the '([^']+)' column").firstMatch(message);
-    return match?.group(1);
-  }
-
-  static Map<String, dynamic> _sanitizePayload(Map<String, dynamic> data) {
-    // PostgREST will error if you send keys for columns that do not exist.
-    // We also omit nulls to reduce payload and avoid unnecessary schema issues.
-    final copy = Map<String, dynamic>.from(data);
-    copy.removeWhere((k, v) => v == null);
-    return copy;
-  }
-
-  static Future<List<Map<String, dynamic>>> _insertWithMissingColumnRetry(
-    String table,
-    Map<String, dynamic> data,
-  ) async {
-    var payload = _sanitizePayload(data);
-    var removed = <String>[];
-    while (true) {
-      try {
-        return await SupabaseConfig.client.from(table).insert(payload).select();
-      } on PostgrestException catch (e) {
-        final missing = _extractMissingColumn(e.message);
-        if (missing == null || !payload.containsKey(missing)) rethrow;
-        removed.add(missing);
-        payload.remove(missing);
-        debugPrint(
-          'Supabase schema missing column "$missing" on "$table". Dropping field and retrying. Removed so far: $removed',
-        );
-        if (payload.isEmpty) rethrow;
-      }
-    }
-  }
-
-  static Future<List<Map<String, dynamic>>> _updateWithMissingColumnRetry(
-    String table,
-    Map<String, dynamic> data, {
-    required Map<String, dynamic> filters,
-  }) async {
-    var payload = _sanitizePayload(data);
-    var removed = <String>[];
-    while (true) {
-      try {
-        dynamic query = SupabaseConfig.client.from(table).update(payload);
-        for (final entry in filters.entries) {
-          query = query.eq(entry.key, entry.value);
-        }
-        return await query.select();
-      } on PostgrestException catch (e) {
-        final missing = _extractMissingColumn(e.message);
-        if (missing == null || !payload.containsKey(missing)) rethrow;
-        removed.add(missing);
-        payload.remove(missing);
-        debugPrint(
-          'Supabase schema missing column "$missing" on "$table". Dropping field and retrying. Removed so far: $removed',
-        );
-        if (payload.isEmpty) rethrow;
-      }
-    }
-  }
-
   /// Select multiple records from a table
   static Future<List<Map<String, dynamic>>> select(
     String table, {
@@ -144,7 +81,7 @@ class SupabaseService {
     Map<String, dynamic> data,
   ) async {
     try {
-      return await _insertWithMissingColumnRetry(table, data);
+      return await SupabaseConfig.client.from(table).insert(data).select();
     } catch (e) {
       throw _handleDatabaseError('insert', table, e);
     }
@@ -169,7 +106,11 @@ class SupabaseService {
     required Map<String, dynamic> filters,
   }) async {
     try {
-      return await _updateWithMissingColumnRetry(table, data, filters: filters);
+      dynamic query = SupabaseConfig.client.from(table).update(data);
+      for (final entry in filters.entries) {
+        query = query.eq(entry.key, entry.value);
+      }
+      return await query.select();
     } catch (e) {
       throw _handleDatabaseError('update', table, e);
     }

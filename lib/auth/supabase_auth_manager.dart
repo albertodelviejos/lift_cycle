@@ -63,19 +63,9 @@ class SupabaseAuthManager extends AuthManager with EmailSignInManager {
         password: password,
       );
 
-      if (response.user != null) {
-        final now = DateTime.now();
-        final newUser = app.User(
-          id: response.user!.id,
-          name: email.split('@').first,
-          email: email,
-          useKg: true,
-          createdAt: now,
-          updatedAt: now,
-        );
-        
-        await userService.createUser(newUser);
-        return newUser;
+      if (response.session != null && response.user != null) {
+        await userService.loadUser(response.user!.id);
+        return userService.currentUser;
       }
       return null;
     } catch (e) {

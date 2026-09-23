@@ -95,30 +95,24 @@ class WorkoutService extends ChangeNotifier {
     }
   }
 
-  Future<void> completeWorkout(String workoutId, {String? notes}) async {
-    try {
-      final index = _workoutLogs.indexWhere((w) => w.id == workoutId);
-      if (index != -1) {
-        final updated = _workoutLogs[index].copyWith(
-          endTime: DateTime.now(),
-          isCompleted: true,
-          notes: notes,
-          updatedAt: DateTime.now(),
-        );
-        
-        await SupabaseService.update(
-          'workout_logs',
-          updated.toJson(),
-          filters: {'id': workoutId},
-        );
-        
-        _workoutLogs[index] = updated;
-        notifyListeners();
-      }
-    } catch (e) {
-      debugPrint('Failed to complete workout: $e');
-      rethrow;
-    }
+  Future<void> completeWorkout(String workoutId, {
+    required List<SetLog> sets,
+    required bool useKg,
+  }) async {
+    await SupabaseConfig.client.rpc('complete_workout', params: {
+      'p_workout_id': workoutId,
+      'p_sets': sets.map((s) => s.toJson()).toList(),
+      'p_use_kg': useKg,
+    });
+    // Reload the server result, including its authoritative completion time.
+    final data = await SupabaseService.selectSingle('workout_logs', filters: {'id': workoutId});
+    if (data == null) throw StateError('Workout not found');
+    final index = _workoutLogs.indexWhere((w) => w.id == workoutId);
+    if (index != -1) _workoutLogs[index] = WorkoutLog.fromJson(data);
+    final savedSets = await SupabaseService.select('set_logs', filters: {'workout_log_id': workoutId});
+    _setLogs.removeWhere((s) => s.workoutLogId == workoutId);
+    _setLogs.addAll(savedSets.map(SetLog.fromJson));
+    notifyListeners();
   }
 
   Future<void> deleteWorkout(String workoutId) async {
