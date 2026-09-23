@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lift_cycle/screens/nutrition_target_screen.dart';
 import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/services/diet_service.dart';
 
@@ -51,6 +52,10 @@ class _DietScreenState extends State<DietScreen> {
   Future<void> _send([String? suggestion]) async {
     final text = suggestion ?? _message.text;
     if (text.trim().isEmpty) return;
+    if (_service.currentGoal == null) {
+      await _target();
+      if (!mounted || _service.currentGoal == null) return;
+    }
     await _service.send(text);
     if (!mounted) return;
     if (_service.error == null) _message.clear();
@@ -71,7 +76,6 @@ class _DietScreenState extends State<DietScreen> {
       'budget': 'Presupuesto y lugar habitual de compra',
       'cooking': 'Tiempo para cocinar y equipamiento',
       'needs': 'Otras necesidades que quieres tener en cuenta',
-      'calories': 'Objetivo diario de kcal (opcional si ya tienes uno)',
     };
     final controllers = {
       for (final key in fields.keys)
@@ -100,18 +104,11 @@ class _DietScreenState extends State<DietScreen> {
                                             const EdgeInsets.only(bottom: 12),
                                         child: TextFormField(
                                             controller: controllers[field.key],
-                                            maxLength: field.key == 'calories'
-                                                ? 5
-                                                : 800,
+                                            maxLength: 800,
                                             minLines: 1,
-                                            maxLines:
-                                                field.key == 'calories' ? 1 : 3,
+                                            maxLines: 3,
                                             keyboardType:
-                                                field.key == 'calories'
-                                                    ? const TextInputType
-                                                        .numberWithOptions(
-                                                        decimal: true)
-                                                    : TextInputType.multiline,
+                                                TextInputType.multiline,
                                             decoration: InputDecoration(
                                                 labelText: field.value,
                                                 alignLabelWithHint: true),
@@ -120,15 +117,6 @@ class _DietScreenState extends State<DietScreen> {
                                                       .contains(field.key) &&
                                                   (v ?? '').trim().isEmpty) {
                                                 return 'Completa este dato';
-                                              }
-                                              if (field.key == 'calories' &&
-                                                  (v ?? '').trim().isNotEmpty) {
-                                                final n = nutritionNumber(v!);
-                                                if (n == null ||
-                                                    n < 1500 ||
-                                                    n > 5000) {
-                                                  return 'El creador admite entre 1500 y 5000 kcal';
-                                                }
                                               }
                                               return null;
                                             })),
@@ -151,7 +139,18 @@ class _DietScreenState extends State<DietScreen> {
     for (final controller in controllers.values) {
       controller.dispose();
     }
-    if (values != null && mounted) await _service.savePreferences(values);
+    if (values != null && mounted) {
+      await _service.savePreferences(values);
+      if (mounted && _service.error == null && _service.currentGoal == null) {
+        await _target();
+      }
+    }
+  }
+
+  Future<void> _target() async {
+    await Navigator.push(context,
+        MaterialPageRoute<bool>(builder: (_) => const NutritionTargetScreen()));
+    if (mounted) await _service.load();
   }
 
   Future<void> _apply() async {
@@ -286,6 +285,11 @@ class _DietScreenState extends State<DietScreen> {
                             if (_service.currentGoal != null)
                               Text(
                                   'Objetivo actual: ${_macros(_service.currentGoal!)}'),
+                            TextButton.icon(
+                                onPressed: _service.busy ? null : _target,
+                                icon: const Icon(Icons.calculate_outlined),
+                                label: const Text(
+                                    'Objetivo de calorías calculado por la app')),
                             const SizedBox(height: 8),
                             const Text(
                                 'Describe qué necesitas o pide cambios sobre tu menú. El asistente recuerda esta conversación y tus preferencias guardadas.'),

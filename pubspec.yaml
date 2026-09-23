@@ -1,7 +1,7 @@
 name: lift_cycle
 description: "Forge your strength journey with this smart workout tracker, designed to effortlessly guide you through cyclical programs and visualize your progress with insightful charts and last-workout suggestions."
 publish_to: "none"
-version: 1.2.0+18
+version: 1.3.0+19
 
 environment:
   sdk: ^3.6.0

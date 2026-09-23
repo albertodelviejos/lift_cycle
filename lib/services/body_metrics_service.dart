@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lift_cycle/models/nutrition.dart';
+import 'package:lift_cycle/models/nutrition_target.dart';
 import 'package:lift_cycle/models/body_metric.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
 
@@ -23,7 +26,8 @@ class BodyMetricsService extends ChangeNotifier {
 
   /// Apple Health (HealthKit) is only available on iOS devices.
   /// Dreamflow preview runs on web, where native plugins are unavailable.
-  bool get isAppleHealthSupported => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  bool get isAppleHealthSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> loadMetrics(String userId) async {
     _isLoading = true;
@@ -49,7 +53,8 @@ class BodyMetricsService extends ChangeNotifier {
 
   Future<bool> requestHealthPermissions() async {
     if (!isAppleHealthSupported) {
-      debugPrint('Apple Health not supported on this platform (kIsWeb=$kIsWeb, platform=$defaultTargetPlatform)');
+      debugPrint(
+          'Apple Health not supported on this platform (kIsWeb=$kIsWeb, platform=$defaultTargetPlatform)');
       _isHealthConnected = false;
       notifyListeners();
       return false;
@@ -59,18 +64,34 @@ class BodyMetricsService extends ChangeNotifier {
         HealthDataType.WEIGHT,
         HealthDataType.BODY_FAT_PERCENTAGE,
         HealthDataType.STEPS,
+        HealthDataType.BASAL_ENERGY_BURNED,
+        HealthDataType.ACTIVE_ENERGY_BURNED,
       ];
 
       final permissions = types.map((type) => HealthDataAccess.READ).toList();
-      final granted = await _health.requestAuthorization(types, permissions: permissions);
+      final granted =
+          await _health.requestAuthorization(types, permissions: permissions);
 
       _isHealthConnected = granted;
+      final owner = SupabaseConfig.auth.currentUser?.id;
+      if (granted && owner != null) {
+        await (await SharedPreferences.getInstance())
+            .setBool('health_requested_$owner', true);
+      }
       notifyListeners();
       return granted;
     } catch (e) {
       debugPrint('Failed to request health permissions: $e');
       return false;
     }
+  }
+
+  Future<bool> restoreHealthConnection(String userId) async {
+    if (!isAppleHealthSupported) return false;
+    _isHealthConnected = (await SharedPreferences.getInstance())
+            .getBool('health_requested_$userId') ==
+        true;
+    return _isHealthConnected;
   }
 
   double? _numericValueToDouble(HealthDataPoint p) {
@@ -81,11 +102,13 @@ class BodyMetricsService extends ChangeNotifier {
 
   DateTime _startOfDay(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
 
-  DateTime _endOfDay(DateTime dt) => DateTime(dt.year, dt.month, dt.day, 23, 59, 59, 999);
+  DateTime _endOfDay(DateTime dt) =>
+      DateTime(dt.year, dt.month, dt.day, 23, 59, 59, 999);
 
   Future<void> syncFromHealth(String userId, {required bool userUsesKg}) async {
     if (!isAppleHealthSupported) {
-      debugPrint('syncFromHealth skipped: Apple Health not supported on this platform.');
+      debugPrint(
+          'syncFromHealth skipped: Apple Health not supported on this platform.');
       return;
     }
     if (!_isHealthConnected) return;
@@ -99,14 +122,19 @@ class BodyMetricsService extends ChangeNotifier {
         HealthDataType.WEIGHT,
         HealthDataType.BODY_FAT_PERCENTAGE,
       ];
-      final healthData = await _health.getHealthDataFromTypes(types: types, startTime: startDate, endTime: now);
+      final healthData = await _health.getHealthDataFromTypes(
+          types: types, startTime: startDate, endTime: now);
+      healthData.sort((a, b) => a.dateTo.compareTo(b.dateTo));
 
       // 2) Daily steps (aggregated).
       final Map<String, int> stepsByDateKey = {};
       // Build an inclusive list of dates to query.
-      for (var d = _startOfDay(startDate); !d.isAfter(_startOfDay(now)); d = d.add(const Duration(days: 1))) {
+      for (var d = _startOfDay(startDate);
+          !d.isAfter(_startOfDay(now));
+          d = DateTime(d.year, d.month, d.day + 1)) {
         try {
-          final steps = await _health.getTotalStepsInInterval(_startOfDay(d), _endOfDay(d));
+          final steps = await _health.getTotalStepsInInterval(
+              _startOfDay(d), _endOfDay(d));
           if (steps != null) {
             stepsByDateKey[_startOfDay(d).toIso8601String()] = steps;
           }
@@ -123,19 +151,22 @@ class BodyMetricsService extends ChangeNotifier {
         final day = _startOfDay(data.dateTo);
         final dateKey = day.toIso8601String();
 
-        final existingMetric = metricsByDate[dateKey] ?? BodyMetric(
-          id: '',
-          userId: userId,
-          date: day,
-          source: 'apple_health',
-          createdAt: syncNow,
-          updatedAt: syncNow,
-        );
+        final existingMetric = metricsByDate[dateKey] ??
+            BodyMetric(
+              id: '',
+              userId: userId,
+              date: day,
+              source: 'apple_health',
+              createdAt: syncNow,
+              updatedAt: syncNow,
+            );
 
         if (data.type == HealthDataType.WEIGHT) {
           final v = _numericValueToDouble(data);
           if (v != null) {
-            metricsByDate[dateKey] = existingMetric.copyWith(weight: userUsesKg ? v : v / 0.45359237, updatedAt: DateTime.now());
+            metricsByDate[dateKey] = existingMetric.copyWith(
+                weight: userUsesKg ? v : v / 0.45359237,
+                updatedAt: DateTime.now());
           }
         } else if (data.type == HealthDataType.BODY_FAT_PERCENTAGE) {
           final v = _numericValueToDouble(data);
@@ -143,7 +174,8 @@ class BodyMetricsService extends ChangeNotifier {
             // HealthKit returns body fat percentage as a fraction for some sources (0.18).
             // Normalize to percentage if it looks like a fraction.
             final normalized = (v > 0 && v <= 1.0) ? (v * 100.0) : v;
-            metricsByDate[dateKey] = existingMetric.copyWith(bodyFat: normalized, updatedAt: DateTime.now());
+            metricsByDate[dateKey] = existingMetric.copyWith(
+                bodyFat: normalized, updatedAt: DateTime.now());
           }
         }
       }
@@ -152,27 +184,35 @@ class BodyMetricsService extends ChangeNotifier {
       for (final entry in stepsByDateKey.entries) {
         final day = DateTime.parse(entry.key);
         final dateKey = _startOfDay(day).toIso8601String();
-        final existingMetric = metricsByDate[dateKey] ?? BodyMetric(
-          id: '',
-          userId: userId,
-          date: _startOfDay(day),
-          source: 'apple_health',
-          createdAt: syncNow,
-          updatedAt: syncNow,
-        );
-        metricsByDate[dateKey] = existingMetric.copyWith(steps: entry.value, updatedAt: DateTime.now());
+        final existingMetric = metricsByDate[dateKey] ??
+            BodyMetric(
+              id: '',
+              userId: userId,
+              date: _startOfDay(day),
+              source: 'apple_health',
+              createdAt: syncNow,
+              updatedAt: syncNow,
+            );
+        metricsByDate[dateKey] = existingMetric.copyWith(
+            steps: entry.value, updatedAt: DateTime.now());
       }
 
       // Upsert into Supabase.
       for (final metric in metricsByDate.values) {
         final existingIndex = _metrics.indexWhere(
-          (m) => m.date.year == metric.date.year && m.date.month == metric.date.month && m.date.day == metric.date.day,
+          (m) =>
+              m.date.year == metric.date.year &&
+              m.date.month == metric.date.month &&
+              m.date.day == metric.date.day,
         );
 
         if (existingIndex != -1) {
           await updateMetric(_metrics[existingIndex].copyWith(
-            weight: metric.weight, bodyFat: metric.bodyFat, steps: metric.steps,
-            source: metric.source, updatedAt: syncNow,
+            weight: metric.weight,
+            bodyFat: metric.bodyFat,
+            steps: metric.steps,
+            source: metric.source,
+            updatedAt: syncNow,
           ));
         } else {
           await addMetric(metric);
@@ -186,9 +226,60 @@ class BodyMetricsService extends ChangeNotifier {
     }
   }
 
+  /// Read completed local days only. Statistics merge HealthKit sources; raw
+  /// basal intervals are used solely to reject days with poor recording coverage.
+  Future<List<Map<String, dynamic>>> readNutritionEnergy() async {
+    if (!isAppleHealthSupported || !_isHealthConnected) return [];
+    final now = DateTime.now();
+    final today = _startOfDay(now);
+    final start = DateTime(today.year, today.month, today.day - 14);
+    final samples = await _health.getHealthDataFromTypes(
+        types: [HealthDataType.BASAL_ENERGY_BURNED],
+        startTime: start,
+        endTime: today,
+        recordingMethodsToFilter: [RecordingMethod.manual]);
+    final result = <Map<String, dynamic>>[];
+    for (var day = start;
+        day.isBefore(today);
+        day = DateTime(day.year, day.month, day.day + 1)) {
+      final end = DateTime(day.year, day.month, day.day + 1);
+      // One query per local day also handles 23/25-hour DST days.
+      final points = await _health.getHealthIntervalDataFromTypes(
+          startDate: day,
+          endDate: end.subtract(const Duration(milliseconds: 1)),
+          interval: end.difference(day).inSeconds,
+          types: [
+            HealthDataType.BASAL_ENERGY_BURNED,
+            HealthDataType.ACTIVE_ENERGY_BURNED
+          ],
+          recordingMethodsToFilter: [
+            RecordingMethod.manual
+          ]);
+      double? value(HealthDataType type) {
+        final matches = points.where((p) =>
+            p.type == type &&
+            !p.dateFrom.isBefore(day) &&
+            p.dateFrom.isBefore(end));
+        return matches.length == 1
+            ? _numericValueToDouble(matches.single)
+            : null;
+      }
+
+      result.add({
+        'date': nutritionDate(day),
+        'basal': value(HealthDataType.BASAL_ENERGY_BURNED),
+        'active': value(HealthDataType.ACTIVE_ENERGY_BURNED),
+        'coverage': healthCoverage(
+            day, end, samples.map((p) => (start: p.dateFrom, end: p.dateTo)))
+      });
+    }
+    return result;
+  }
+
   Future<void> addMetric(BodyMetric metric) async {
     try {
-      final results = await SupabaseService.insert('body_metrics', metric.toJson());
+      final results =
+          await SupabaseService.insert('body_metrics', metric.toJson());
       final created = BodyMetric.fromJson(results.first);
       _metrics.add(created);
       notifyListeners();
@@ -205,7 +296,7 @@ class BodyMetricsService extends ChangeNotifier {
         metric.toJson(),
         filters: {'id': metric.id},
       );
-      
+
       final index = _metrics.indexWhere((m) => m.id == metric.id);
       if (index != -1) {
         _metrics[index] = metric;
@@ -242,8 +333,15 @@ class BodyMetricsService extends ChangeNotifier {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
 
-      final existing = _metrics.where((m) => m.date.year == today.year && m.date.month == today.month && m.date.day == today.day).toList();
-      final existingRow = existing.isNotEmpty ? (existing..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))).first : null;
+      final existing = _metrics
+          .where((m) =>
+              m.date.year == today.year &&
+              m.date.month == today.month &&
+              m.date.day == today.day)
+          .toList();
+      final existingRow = existing.isNotEmpty
+          ? (existing..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))).first
+          : null;
 
       if (existingRow != null) {
         await updateMetric(
@@ -279,7 +377,9 @@ class BodyMetricsService extends ChangeNotifier {
 
   Map<String, double> getStepsTrend({int daysBack = 90}) {
     final cutoffDate = DateTime.now().subtract(Duration(days: daysBack));
-    final relevant = _metrics.where((m) => m.date.isAfter(cutoffDate) && (m.steps ?? 0) > 0).toList();
+    final relevant = _metrics
+        .where((m) => m.date.isAfter(cutoffDate) && (m.steps ?? 0) > 0)
+        .toList();
     relevant.sort((a, b) => a.date.compareTo(b.date));
 
     final Map<String, double> trendData = {};
@@ -294,7 +394,8 @@ class BodyMetricsService extends ChangeNotifier {
     if (heightCm == null || heightCm <= 0) return 0.75; // reasonable default
     final s = (sex ?? '').toLowerCase();
     // Common approximations based on height.
-    final factor = (s == 'female' || s == 'mujer' || s == 'woman') ? 0.413 : 0.415;
+    final factor =
+        (s == 'female' || s == 'mujer' || s == 'woman') ? 0.413 : 0.415;
     return (heightCm * factor) / 100.0;
   }
 
@@ -302,7 +403,12 @@ class BodyMetricsService extends ChangeNotifier {
   ///
   /// We estimate distance via step length and apply a typical walking
   /// energy cost ~0.9 kcal/kg/km.
-  double? estimateKcalFromSteps({required int steps, required bool userUsesKg, double? weight, double? heightCm, String? sex}) {
+  double? estimateKcalFromSteps(
+      {required int steps,
+      required bool userUsesKg,
+      double? weight,
+      double? heightCm,
+      String? sex}) {
     if (steps <= 0) return null;
     if (weight == null || weight <= 0) return null;
     final weightKg = userUsesKg ? weight : (weight * 0.45359237);
@@ -320,7 +426,9 @@ class BodyMetricsService extends ChangeNotifier {
     String? sex,
   }) {
     final cutoffDate = DateTime.now().subtract(Duration(days: daysBack));
-    final relevant = _metrics.where((m) => m.date.isAfter(cutoffDate) && (m.steps ?? 0) > 0).toList();
+    final relevant = _metrics
+        .where((m) => m.date.isAfter(cutoffDate) && (m.steps ?? 0) > 0)
+        .toList();
     relevant.sort((a, b) => a.date.compareTo(b.date));
 
     final Map<String, double> trendData = {};
@@ -353,7 +461,8 @@ class BodyMetricsService extends ChangeNotifier {
   /// - If [userUsesKg] is false, stored weight is treated as lbs and converted.
   double? getWeightKgForDate(DateTime date, {required bool userUsesKg}) {
     if (_metrics.isEmpty) return null;
-    final withWeight = _metrics.where((m) => m.weight != null && (m.weight ?? 0) > 0).toList();
+    final withWeight =
+        _metrics.where((m) => m.weight != null && (m.weight ?? 0) > 0).toList();
     if (withWeight.isEmpty) return null;
 
     BodyMetric? candidate;
@@ -362,7 +471,8 @@ class BodyMetricsService extends ChangeNotifier {
         if (candidate == null || m.date.isAfter(candidate!.date)) candidate = m;
       }
     }
-    candidate ??= (withWeight.toList()..sort((a, b) => b.date.compareTo(a.date))).first;
+    candidate ??=
+        (withWeight.toList()..sort((a, b) => b.date.compareTo(a.date))).first;
 
     final w = candidate.weight;
     if (w == null) return null;
@@ -372,13 +482,17 @@ class BodyMetricsService extends ChangeNotifier {
   }
 
   List<BodyMetric> getMetricsInDateRange(DateTime start, DateTime end) {
-    return _metrics.where((m) => m.date.isAfter(start) && m.date.isBefore(end)).toList()
+    return _metrics
+        .where((m) => m.date.isAfter(start) && m.date.isBefore(end))
+        .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
   }
 
   Map<String, double> getWeightTrend({int daysBack = 90}) {
     final cutoffDate = DateTime.now().subtract(Duration(days: daysBack));
-    final relevantMetrics = _metrics.where((m) => m.date.isAfter(cutoffDate) && m.weight != null).toList();
+    final relevantMetrics = _metrics
+        .where((m) => m.date.isAfter(cutoffDate) && m.weight != null)
+        .toList();
     relevantMetrics.sort((a, b) => a.date.compareTo(b.date));
 
     final Map<String, double> trendData = {};
@@ -392,7 +506,9 @@ class BodyMetricsService extends ChangeNotifier {
 
   Map<String, double> getBodyFatTrend({int daysBack = 90}) {
     final cutoffDate = DateTime.now().subtract(Duration(days: daysBack));
-    final relevantMetrics = _metrics.where((m) => m.date.isAfter(cutoffDate) && m.bodyFat != null).toList();
+    final relevantMetrics = _metrics
+        .where((m) => m.date.isAfter(cutoffDate) && m.bodyFat != null)
+        .toList();
     relevantMetrics.sort((a, b) => a.date.compareTo(b.date));
 
     final Map<String, double> trendData = {};

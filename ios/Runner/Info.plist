@@ -52,7 +52,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a meal or nutrition label photo to review its nutrients.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>This app needs access to read your weight and body fat percentage from Health to track your progress alongside your workouts.</string>
+	<string>Lift Cycle reads your weight, body fat, steps, resting energy and active energy from Apple Health to track progress and estimate your daily calorie target.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>This app needs access to write workout data to Health.</string>
 </dict>

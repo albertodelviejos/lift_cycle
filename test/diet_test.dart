@@ -64,6 +64,8 @@ class FakeDiet extends DietService {
       preferences = {'objective': 'Mantener', 'allergies': 'Ninguna'};
     }
     plans = [original, untouched];
+    currentGoal =
+        const Nutrients(calories: 2200, protein: 150, carbs: 250, fat: 67);
   }
   @override
   Future<void> load() async {

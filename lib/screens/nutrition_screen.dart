@@ -1,5 +1,8 @@
 import 'package:lift_cycle/screens/diet_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:lift_cycle/screens/nutrition_target_screen.dart';
+import 'package:lift_cycle/services/nutrition_target_service.dart';
+import 'package:lift_cycle/services/body_metrics_service.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -34,8 +37,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }
 
   Future<void> _load() async {
-    final id = context.read<UserService>().currentUser?.id;
-    if (id != null) await context.read<NutritionService>().loadDay(id, _date);
+    final user = context.read<UserService>().currentUser;
+    if (user == null) return;
+    final nutrition = context.read<NutritionService>();
+    try {
+      await NutritionTargetService.refresh(
+          user, context.read<BodyMetricsService>());
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is StateError
+                ? e.message.toString()
+                : 'No se pudo revisar tu objetivo. Se conserva el anterior.')));
+      }
+    }
+    await nutrition.loadDay(user.id, _date);
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -191,12 +207,20 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         Align(
                             alignment: Alignment.centerRight,
                             child: TextButton.icon(
-                                onPressed:
-                                    disabled ? null : () => _editor(goal: true),
+                                onPressed: disabled
+                                    ? null
+                                    : () async {
+                                        await Navigator.push(
+                                            context,
+                                            MaterialPageRoute<bool>(
+                                                builder: (_) =>
+                                                    const NutritionTargetScreen()));
+                                        if (mounted) await _load();
+                                      },
                                 icon: const Icon(Icons.tune),
                                 label: Text(service.goal == null
-                                    ? 'Definir objetivos'
-                                    : 'Editar objetivos'))),
+                                    ? 'Calcular mi objetivo'
+                                    : 'Objetivo de calorías'))),
                         FilledButton.icon(
                             onPressed: disabled ? null : () => _editor(),
                             icon: const Icon(Icons.add),

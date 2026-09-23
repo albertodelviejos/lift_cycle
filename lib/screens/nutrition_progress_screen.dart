@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lift_cycle/screens/nutrition_target_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import 'package:lift_cycle/models/nutrition.dart';
@@ -18,7 +19,7 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
   final _target = TextEditingController();
   final _rate = TextEditingController(text: '0.25');
   final _form = GlobalKey<FormState>();
-  bool _loading = true, _saving = false, _eligible = false;
+  bool _loading = true, _saving = false, _eligible = false, _automatic = false;
   String? _error;
   NutritionGoal? _goal;
   NutritionReview? _review;
@@ -121,6 +122,7 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
         _target.text = results[4].first['target_weight_kg'].toString();
         _rate.text = results[4].first['weekly_rate_kg'].toString();
         _eligible = results[4].first['eligible'] == true;
+        _automatic = results[4].first['automatic'] == true;
       }
       _lastReview =
           results[5].isEmpty ? null : results[5].first['date'] as String;
@@ -231,85 +233,103 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                   const Text(
                       'Últimos 28 días. Los días sin registro no se consideran ingesta cero.'),
                   const SizedBox(height: 20),
-                  TextFormField(
-                      controller: _target,
-                      enabled: !_saving,
-                      decoration: const InputDecoration(
-                          labelText: 'Peso objetivo (kg)'),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      onChanged: (_) => setState(_calculate),
-                      validator: (v) {
-                        final n = nutritionNumber(v ?? '');
-                        return n == null || n < 30 || n > 350
-                            ? 'Introduce un peso entre 30 y 350 kg'
-                            : null;
-                      }),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                      controller: _rate,
-                      enabled: !_saving,
-                      decoration: const InputDecoration(
-                          labelText:
-                              'Ritmo deseado (kg/semana, 0 para mantener)'),
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      onChanged: (_) => setState(_calculate),
-                      validator: (v) {
-                        final n = nutritionNumber(v ?? '');
-                        return n == null || n > 1
-                            ? 'Introduce un ritmo entre 0 y 1'
-                            : null;
-                      }),
-                  CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _eligible,
-                      onChanged: _saving
-                          ? null
-                          : (v) => setState(() {
-                                _eligible = v!;
-                                _calculate();
-                              }),
-                      title: const Text('Activar propuestas experimentales'),
-                      subtitle: const Text(
-                          'Para adultos, fuera del embarazo y la lactancia. Mantén objetivos manuales si necesitas un plan clínico.')),
-                  OutlinedButton(
-                      onPressed: _saving ? null : () => _save(),
-                      child: const Text('Guardar preferencias')),
-                  const SizedBox(height: 24),
-                  Text('Revisión semanal',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  if (_review == null)
+                  if (_automatic) ...[
+                    Text(
+                        'Objetivo automático: ${_goal?.nutrients.calories.round() ?? "—"} kcal/día'),
                     const Text(
-                        'Para proponer un ajuste necesitamos objetivos configurados, 21 días consecutivos con ingesta completa y al menos 10 pesajes que cubran 19 días. Los cambios bruscos o datos insuficientes pausan los ajustes.')
-                  else ...[
-                    Text(
-                        'Tendencia: ${_review!.trendKg.toStringAsFixed(1)} kg · ${_review!.weeklyChangeKg.toStringAsFixed(2)} kg/semana'),
-                    Text(
-                        'Ingesta media: ${_review!.meanCalories.round()} kcal/día'),
-                    Text(
-                        'Gasto estimado: ${_review!.expenditure.round()} kcal/día'),
-                    const SizedBox(height: 12),
-                    Text(
-                        'Propuesta: ${_goal!.nutrients.calories.round()} → ${_review!.proposed.calories.round()} kcal'),
-                    Text(
-                        'P ${_review!.proposed.protein.round()} · C ${_review!.proposed.carbs.round()} · G ${_review!.proposed.fat.round()} g'),
-                    const Text(
-                        'Ajuste máximo de 150 kcal por revisión. Conserva proteína y grasa y ajusta carbohidratos. Es una estimación experimental; líquidos y cambios de composición corporal pueden sesgarla.'),
+                        'La app revisa el objetivo al abrir Alimentación, como máximo una vez por semana. El peso y la ingesta registrados ayudan a ajustar la estimación.'),
                     FilledButton(
-                        onPressed: _saving || !available
+                        onPressed: () async {
+                          await Navigator.push(
+                              context,
+                              MaterialPageRoute<bool>(
+                                  builder: (_) =>
+                                      const NutritionTargetScreen()));
+                          if (mounted) await _load();
+                        },
+                        child: const Text('Cambiar objetivo de peso')),
+                  ] else ...[
+                    TextFormField(
+                        controller: _target,
+                        enabled: !_saving,
+                        decoration: const InputDecoration(
+                            labelText: 'Peso objetivo (kg)'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        onChanged: (_) => setState(_calculate),
+                        validator: (v) {
+                          final n = nutritionNumber(v ?? '');
+                          return n == null || n < 30 || n > 350
+                              ? 'Introduce un peso entre 30 y 350 kg'
+                              : null;
+                        }),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                        controller: _rate,
+                        enabled: !_saving,
+                        decoration: const InputDecoration(
+                            labelText:
+                                'Ritmo deseado (kg/semana, 0 para mantener)'),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        onChanged: (_) => setState(_calculate),
+                        validator: (v) {
+                          final n = nutritionNumber(v ?? '');
+                          return n == null || n > 1
+                              ? 'Introduce un ritmo entre 0 y 1'
+                              : null;
+                        }),
+                    CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _eligible,
+                        onChanged: _saving
                             ? null
-                            : () => _save(accept: true),
-                        child: const Text('Aceptar objetivos de esta semana')),
-                    TextButton(
-                        onPressed: _saving || !available
-                            ? null
-                            : () => Navigator.pop(context),
-                        child: const Text('Mantener mis objetivos')),
+                            : (v) => setState(() {
+                                  _eligible = v!;
+                                  _calculate();
+                                }),
+                        title: const Text('Activar propuestas experimentales'),
+                        subtitle: const Text(
+                            'Para adultos, fuera del embarazo y la lactancia. Mantén objetivos manuales si necesitas un plan clínico.')),
+                    OutlinedButton(
+                        onPressed: _saving ? null : () => _save(),
+                        child: const Text('Guardar preferencias')),
+                    const SizedBox(height: 24),
+                    Text('Revisión semanal',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    if (_review == null)
+                      const Text(
+                          'Para proponer un ajuste necesitamos objetivos configurados, 21 días consecutivos con ingesta completa y al menos 10 pesajes que cubran 19 días. Los cambios bruscos o datos insuficientes pausan los ajustes.')
+                    else ...[
+                      Text(
+                          'Tendencia: ${_review!.trendKg.toStringAsFixed(1)} kg · ${_review!.weeklyChangeKg.toStringAsFixed(2)} kg/semana'),
+                      Text(
+                          'Ingesta media: ${_review!.meanCalories.round()} kcal/día'),
+                      Text(
+                          'Gasto estimado: ${_review!.expenditure.round()} kcal/día'),
+                      const SizedBox(height: 12),
+                      Text(
+                          'Propuesta: ${_goal!.nutrients.calories.round()} → ${_review!.proposed.calories.round()} kcal'),
+                      Text(
+                          'P ${_review!.proposed.protein.round()} · C ${_review!.proposed.carbs.round()} · G ${_review!.proposed.fat.round()} g'),
+                      const Text(
+                          'Ajuste máximo de 150 kcal por revisión. Conserva proteína y grasa y ajusta carbohidratos. Es una estimación experimental; líquidos y cambios de composición corporal pueden sesgarla.'),
+                      FilledButton(
+                          onPressed: _saving || !available
+                              ? null
+                              : () => _save(accept: true),
+                          child:
+                              const Text('Aceptar objetivos de esta semana')),
+                      TextButton(
+                          onPressed: _saving || !available
+                              ? null
+                              : () => Navigator.pop(context),
+                          child: const Text('Mantener mis objetivos')),
+                    ],
+                    if (!available)
+                      Text(
+                          'Última revisión aceptada: $_lastReview. La siguiente estará disponible tras 7 días.'),
                   ],
-                  if (!available)
-                    Text(
-                        'Última revisión aceptada: $_lastReview. La siguiente estará disponible tras 7 días.'),
                 ])));
   }
 }

@@ -169,3 +169,20 @@ Deno.test("full days are scaled to target; single-meal adjustments are not", () 
   }
   assert(rejected, "single meal marked full day must fail closed");
 });
+
+Deno.test("automatic calorie target cannot be overridden by the model", () => {
+  const proposal = {
+    ...structuredClone(sample),
+    complete_days: ["2026-09-21"],
+    changes: [
+      { ...sample.changes[0], meal: "Comida", servings: 3 },
+      { ...sample.changes[0], meal: "Cena", servings: 3 },
+    ],
+    goal: { calories: 3000, protein: 150, carbs: 400, fat: 80 },
+  };
+  const normalized = normalizeDiet(proposal,
+    { plans: [], coaching: { automatic: true } }, { calories: 2200 });
+  assert(normalized.goal === null, "model changed calculated goal");
+  const calories = normalized.changes.reduce((sum: number, c: any) => sum + 360 * c.servings, 0);
+  assert(Math.abs(calories - 2200) < 1, "portions ignore automatic target");
+});

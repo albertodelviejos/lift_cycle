@@ -233,3 +233,65 @@ con 22 tests Flutter, 6 tests Edge, 3 tests del puente y suite SQL. Apple confir
 `UPLOAD SUCCEEDED`; su procesamiento y la disponibilidad para testers son posteriores.
 El escáner anterior también se verificó de extremo a extremo con una etiqueta
 tras desplegar el modo chat.
+
+## Objetivo calculado por la app · 1.3.0
+
+El formulario de dieta ya no solicita calorías. `Alimentación → Objetivo de
+calorías` permite guardar peso objetivo (siempre kg), ritmo y actividad de respaldo;
+usa el peso más reciente de los últimos 30 días, convirtiendo libras cuando procede.
+La pantalla enlaza con Perfil para completar fecha de nacimiento, altura, sexo
+utilizado por la ecuación y peso. El cálculo se limita a adultos que activan esta
+opción. Crear una dieta sin objetivo abre este paso después de las preferencias.
+
+HealthKit: permisos READ de energía basal y activa, además de peso, grasa y pasos.
+Se consultan estadísticas acumuladas nativas, sin sumar muestras solapadas ni volver
+a añadir pasos o entrenamientos. Se requieren al menos 7 días de los últimos 14,
+uno en los últimos 3, excluyendo hoy, valores ausentes y días con menos del 85 % de
+cobertura de intervalos de energía basal. La cobertura es una unión de intervalos,
+no una suma por fuente; es una heurística de calidad, no prueba de uso continuo del
+reloj. Los límites numéricos descartan valores extremos. Se respetan días locales
+de 23/25 horas. Apple no revela al cliente la denegación de permisos READ: solicitud
+completada no implica datos concedidos. Los totales diarios se guardan en una tabla
+privada con RLS; no se guardan muestras crudas de energía.
+
+Sin datos suficientes se usa Mifflin–St Jeor con un factor de actividad elegido por
+el usuario (1.2/1.4/1.6/1.8). Referencias:
+[Mifflin et al., 1990](https://pubmed.ncbi.nlm.nih.gov/2305711/?dopt=Abstract),
+[energía basal de HealthKit](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/basalenergyburned),
+[autorización de HealthKit](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data).
+La ecuación no infiere un sexo desconocido; con energía Health suficiente no lo
+necesita. El ritmo se limita a 0.5 % del peso semanal y la conversión inicial usa
+la aproximación de 7700 kcal/kg del estimador previo. El intervalo 1500–5000 kcal
+es un límite del producto, no un rango clínico personalizado. Macros iniciales:
+proteína 1.6 g/kg y grasa 0.8 g/kg, cada una con techo del 35 % de energía, resto
+carbohidratos; conserva objetivos positivos existentes dentro de esos techos.
+
+Al abrir Alimentación se revisa como máximo cada 7 días. Si se conectó Health en
+este dispositivo, lee de nuevo los datos en primer plano, sin nueva solicitud de
+permisos. Si hay 21 días completos de ingesta y suficientes pesajes estables, usa
+el estimador experimental existente; después de adoptar esa fuente, los datos
+insuficientes congelan el objetivo en vez de sustituirlo por la ecuación inicial.
+El servidor serializa revisiones por cuenta y limita variaciones semanales a
+±150 kcal, recalculando carbohidratos. Cambiar explícitamente la configuración
+recalcula desde hoy y sustituye objetivos manuales futuros; conserva el histórico.
+Un objetivo nuevo invalida propuestas de menú pendientes. No reescribe comidas
+aceptadas: pide un ajuste en el chat para regenerarlas con el nuevo objetivo.
+
+El chat recibe el objetivo calculado y la configuración, pero no puede escribir
+objetivos automáticos: la función fuerza `goal=null` y PostgreSQL rechaza respuestas
+que intenten hacerlo. Los días completos se escalan al objetivo de la app. La
+revisión manual anterior sigue disponible solo para cuentas sin modo automático.
+
+Migración `20260923_200000_automatic_nutrition.sql`, desplegada y registrada como
+`20260923200000`; función `nutrition-assistant` desplegada con esta protección.
+Pruebas: ecuación y dirección del peso, ausencia/solapamiento/cobertura de datos,
+edad y entradas no finitas, formulario a 320 px, bloqueo semanal, coherencia de
+macros, RLS y protección del objetivo frente al modelo. La lectura HealthKit real,
+el selector de permisos y su cobertura necesitan comprobación en iPhone.
+
+Verificación real tras el despliegue (cuenta temporal eliminada): el servidor
+conservó el objetivo automático de 2230 kcal, generó 21 comidas/7 días en 46 s
+(2229–2231 kcal por día) y cambió una sola cena en 15 s. La aceptación mantuvo
+las otras 20 comidas, el objetivo y el diario, sin duplicar al reintentar.
+`make check`: 28 tests correctos y los 17 avisos preexistentes del analizador.
+Suite SQL y 7 tests Edge correctos.

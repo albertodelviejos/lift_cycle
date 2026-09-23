@@ -16,7 +16,8 @@ class NutritionReview {
 /// Requires a complete 21-day interval; missing intake is never imputed as zero.
 /// ponytail: 7700 kcal/kg is a coarse energy-balance approximation, not a dynamic
 /// physiological model. Validate against real longitudinal data before treating
-/// the estimate as calibrated; retain explicit weekly user acceptance.
+/// the estimate as calibrated. Manual mode requires weekly acceptance; automatic
+/// mode is opt-in and applies the same weekly change limits.
 NutritionReview? calculateNutritionReview(
     {required DateTime today,
     required Map<String, double> calories,
