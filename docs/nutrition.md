@@ -295,3 +295,10 @@ conservó el objetivo automático de 2230 kcal, generó 21 comidas/7 días en 46
 las otras 20 comidas, el objetivo y el diario, sin duplicar al reintentar.
 `make check`: 28 tests correctos y los 17 avisos preexistentes del analizador.
 Suite SQL y 7 tests Edge correctos.
+
+Cliente **1.3.0 (19)** enviado a TestFlight el 23/09/2026, commit `7d28063`.
+[Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/35901037160)
+y `UPLOAD SUCCEEDED` confirmado por Apple. Función `nutrition-assistant` ACTIVE v7.
+El procesamiento de Apple y la disponibilidad para testers son posteriores.
+Aviso no bloqueante del envío: el mínimo iOS 14 deberá subir a iOS 15 para nuevos
+envíos a partir de primavera de 2027; no afecta a esta subida.
