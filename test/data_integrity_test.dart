@@ -39,7 +39,7 @@ void main() {
         (i) => {
               'id': 'workout-$i',
               'user_id': 'user',
-              'session_type_id': i == 1001 ? 'pull' : 'other',
+              'session_type_id': i == 0 || i == 1001 ? 'pull' : 'other',
               'program_id': 'program',
               'start_time': now.subtract(Duration(days: i)).toIso8601String(),
               'is_completed': true,
@@ -52,7 +52,7 @@ void main() {
               id: 'set-$i',
               workoutLogId:
                   i >= 1045 && i < 1065 ? 'workout-1001' : 'workout-0',
-              exerciseId: 'exercise',
+              exerciseId: i >= 1045 && i < 1065 ? 'exercise' : 'other',
               setNumber: i >= 1045 && i < 1065 ? i - 1044 : i + 1,
               weight: 60,
               reps: 8,

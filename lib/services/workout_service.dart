@@ -191,9 +191,15 @@ class WorkoutService extends ChangeNotifier {
   }
 
   List<SetLog> getSuggestedSetsForExercise(String sessionTypeId, String exerciseId) {
-    final lastWorkout = getLastWorkoutForSessionType(sessionTypeId);
-    if (lastWorkout == null) return [];
-    return getSetsForExerciseInWorkout(lastWorkout.id, exerciseId);
+    final completed = _workoutLogs
+        .where((w) => w.sessionTypeId == sessionTypeId && w.isCompleted)
+        .toList()
+      ..sort((a, b) => b.startTime.compareTo(a.startTime));
+    for (final workout in completed) {
+      final sets = getSetsForExerciseInWorkout(workout.id, exerciseId);
+      if (sets.isNotEmpty) return sets;
+    }
+    return [];
   }
 
   /// Returns the next session template id for a given program.
