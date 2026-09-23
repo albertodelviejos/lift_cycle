@@ -180,9 +180,109 @@ Deno.test("automatic calorie target cannot be overridden by the model", () => {
     ],
     goal: { calories: 3000, protein: 150, carbs: 400, fat: 80 },
   };
-  const normalized = normalizeDiet(proposal,
-    { plans: [], coaching: { automatic: true } }, { calories: 2200 });
+  const normalized = normalizeDiet(proposal, {
+    plans: [],
+    coaching: { automatic: true },
+  }, { calories: 2200 });
   assert(normalized.goal === null, "model changed calculated goal");
-  const calories = normalized.changes.reduce((sum: number, c: any) => sum + 360 * c.servings, 0);
+  const calories = normalized.changes.reduce(
+    (sum: number, c: any) => sum + 360 * c.servings,
+    0,
+  );
   assert(Math.abs(calories - 2200) < 1, "portions ignore automatic target");
+});
+
+Deno.test("clarification without meal changes is not normalized as a complete diet", () => {
+  const p = {
+    ...structuredClone(sample),
+    reply: "No hay más alergias.",
+    recipes: [],
+    changes: [],
+    complete_days: ["2026-09-21"],
+  };
+  const result = normalizeDiet(validateDiet(p, "2026-09-21"), {
+    plans: [],
+    coaching: { automatic: true },
+  }, { calories: 2970 });
+  assert(
+    result.complete_days.length === 0,
+    "question was treated as a daily plan",
+  );
+  assert(
+    result.changes.length === 0 && result.goal === null,
+    "clarification changed diet",
+  );
+});
+
+Deno.test("invalid model output returns a diet validation error, not a connection exception", async () => {
+  Deno.env.set("NUTRITION_BRIDGE_URL", "https://bridge.test");
+  Deno.env.set("NUTRITION_BRIDGE_TOKEN", "private");
+  const original = globalThis.fetch;
+  let pending: unknown = "not checked";
+  globalThis.fetch =
+    (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("diet_context")) {
+        return Response.json({
+          thread: {
+            revision: 0,
+            messages: [],
+            base_fingerprint: "same",
+            proposal: {
+              reply: "¿Alguna alergia más?",
+              recipes: [],
+              changes: [],
+              goal: null,
+            },
+          },
+          fingerprint: "same",
+          snapshot: { preferences: {}, goals: [], plans: [] },
+        });
+      }
+      if (url.endsWith("reserve_nutrition_scan")) return Response.json(null);
+      if (url === "https://bridge.test") {
+        pending =
+          JSON.parse(JSON.parse(String(init?.body)).input[0].content[0].text)
+            .pending_proposal;
+        return Response.json({
+          status: "completed",
+          output: [{
+            content: [{
+              type: "output_text",
+              text: JSON.stringify({
+                ...sample,
+                changes: [{ ...sample.changes[0], recipe: 50 }],
+              }),
+            }],
+          }],
+        });
+      }
+      throw new Error("Invalid proposal must never be saved");
+    }) as typeof fetch;
+  try {
+    const result = await dietChat(
+      {
+        message: "No",
+        week: "2026-09-21",
+        revision: 0,
+        request_id: "c0000000-0000-0000-0000-000000000001",
+      },
+      "Bearer user",
+      "https://db.test",
+      "anon",
+    );
+    assert(result.status === 422, "invalid output escaped to generic handler");
+    assert(
+      pending === null,
+      "previous question sent as an outstanding diet proposal",
+    );
+    assert(
+      JSON.stringify(result.body).includes("validar"),
+      "misleading connection error",
+    );
+  } finally {
+    globalThis.fetch = original;
+    Deno.env.delete("NUTRITION_BRIDGE_URL");
+    Deno.env.delete("NUTRITION_BRIDGE_TOKEN");
+  }
 });

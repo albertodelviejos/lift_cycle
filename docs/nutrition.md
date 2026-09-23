@@ -302,3 +302,26 @@ y `UPLOAD SUCCEEDED` confirmado por Apple. Función `nutrition-assistant` ACTIVE
 El procesamiento de Apple y la disponibilidad para testers son posteriores.
 Aviso no bloqueante del envío: el mínimo iOS 14 deberá subir a iOS 15 para nuevos
 envíos a partir de primavera de 2027; no afecta a esta subida.
+
+## Aclaraciones del chat y diagnóstico de errores · 23/09/2026
+
+El servidor ya no trata una respuesta sin cambios de comidas como un día completo,
+aunque el modelo repita fechas en `complete_days`. Las preguntas previas sin cambios
+ni objetivo no se envían como una propuesta de dieta pendiente. Las instrucciones
+explican cómo interpretar respuestas cortas a preguntas sobre alergias sin borrar
+las restricciones existentes ni repetir preguntas ya respondidas. Se pide una
+salida más compacta para las semanas completas.
+
+Los fallos de validación tienen respuesta 422 y un diagnóstico con código estático
++ ID de petición, sin registrar conversación, datos de salud ni salida del modelo.
+Un timeout del puente tiene un mensaje propio, conservando el menú. Dos tests
+nuevos cubren aclaraciones con fechas espurias y rechazo seguro de propuestas
+inválidas sin atribuirlas a la conexión. Suite Edge: 9 tests correctos;
+`make check`: 28 tests Flutter y los 17 avisos previos.
+
+La secuencia de una aclaración seguida de «No» se probó de extremo a extremo en
+una cuenta temporal y se guardó en 7 segundos. Se eliminó la cuenta de prueba.
+El mensaje genérico original no se reprodujo exactamente; durante el diagnóstico
+sí apareció un timeout al intentar crear toda la semana. La corrección está en la
+función del servidor y no requiere una nueva build de iOS. No se aplicó ningún
+menú ni se modificó la conversación de la cuenta real.
