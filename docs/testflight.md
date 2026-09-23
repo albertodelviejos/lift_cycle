@@ -70,11 +70,8 @@ gh workflow run testflight.yml --repo albertodelviejos/lift_cycle --ref main \
   -f version=1.0.1 -f build_number=2 -f upload=true
 ```
 
-El Podfile anterior contiene un lock de una versión antigua de los plugins.
-Flutter ejecutará CocoaPods al compilar para resolver los plugins actuales; el
-primer build nativo debe revisarse y su `ios/Podfile.lock` actualizado conservarse
-si se quiere fijar también la resolución nativa. No usar `pod install --deployment`
-hasta actualizar ese lock en macOS.
+El `ios/Podfile.lock` está actualizado con la resolución del primer build firmado
+correcto (1.0.1, build 14). Conservarlo actualizado al cambiar dependencias iOS.
 
 ## Validación local disponible en Linux
 
