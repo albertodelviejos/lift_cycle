@@ -102,10 +102,17 @@ pertenece a `albertodelviejos`, por lo que no hereda los secretos ni el runner
 privado de la organización FlutterLabTeam. El pipeline usa un runner macOS
 hospedado y fija un Xcode estable, evitando depender del runner de ORBITS.
 
-## Última subida
+## Subida 1.1.0 (17)
 
 Versión **1.1.0 (17)** enviada el 23/09/2026, con alimentación y escáner OAuth.
 [Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/35890099610):
 pruebas, compilación y firma correctas; Apple confirmó `UPLOAD SUCCEEDED`.
 `ios/Podfile.lock` procede del artefacto firmado de esa ejecución. El procesamiento
 y la disponibilidad para testers se gestionan después en App Store Connect.
+
+## Última subida
+
+**1.2.0 (18)** enviada el 23/09/2026: creador de dieta con formulario, chat semanal,
+propuestas revisables y ajuste calculado de raciones.
+[Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/35895646147):
+Apple confirmó `UPLOAD SUCCEEDED`. Sin nuevas dependencias nativas respecto al build 17.

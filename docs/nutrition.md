@@ -34,7 +34,7 @@ registradas en `supabase_migrations.schema_migrations` con las versiones
 Las RPC previas `complete_workout` y `change_weight_units` ya estaban presentes.
 
 Se verificaron las 10 tablas de alimentación con RLS habilitado. La función
-`nutrition-assistant` está ACTIVE, versión 3, con verificación JWT habilitada:
+`nutrition-assistant` está ACTIVE, versión 6, con verificación JWT habilitada:
 OPTIONS devuelve 200 y POST sin credenciales devuelve 401. La versión inicial utilizaba una clave API. Ahora existe un puente OAuth
 instalado en `openhands`; véase la sección siguiente para su estado y operación.
 
@@ -226,3 +226,10 @@ entre 2199 y 2200 kcal por día para un objetivo de 2200. Una segunda petición 
 solo la cena del lunes en 11.5 s, sin alterar las otras 20 comidas ni el diario.
 Se comprobó que antes de aceptar no existían planes, que aceptar dos veces no
 duplicaba nada y que la propuesta se recuperaba de la conversación persistida.
+
+Cliente enviado a TestFlight como **1.2.0 (18)** el 23/09/2026.
+[Pipeline correcto](https://github.com/albertodelviejos/lift_cycle/actions/runs/35895646147),
+con 22 tests Flutter, 6 tests Edge, 3 tests del puente y suite SQL. Apple confirmó
+`UPLOAD SUCCEEDED`; su procesamiento y la disponibilidad para testers son posteriores.
+El escáner anterior también se verificó de extremo a extremo con una etiqueta
+tras desplegar el modo chat.
