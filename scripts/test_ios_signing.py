@@ -2,6 +2,9 @@ import datetime
 import pathlib
 import plistlib
 import unittest
+import json
+import re
+import subprocess
 
 from prepare_ios_signing import BUNDLE_ID, configure, validate
 
@@ -43,6 +46,14 @@ class SigningTests(unittest.TestCase):
         self.assertEqual(configured.count('PROVISIONING_PROFILE_SPECIFIER ='), 3)
         self.assertEqual(configured.count('DEVELOPMENT_TEAM = ABCDEFGHIJ;'), 3)
         self.assertNotIn('DEVELOPMENT_TEAM = "";', configured)
+
+    def test_flutter_frameworks_are_built_before_swift(self):
+        project = pathlib.Path('ios/Runner.xcodeproj/project.pbxproj').read_text()
+        phases = re.search(r'buildPhases = \((.*?)\);', project, re.S).group(1)
+        self.assertLess(phases.index('Flutter Build'), phases.index('Sources'))
+        self.assertGreater(phases.index('Thin Binary'), phases.index('Resources'))
+        for command in re.findall(r'shellScript = (".*");', project):
+            subprocess.run(['/bin/sh', '-n'], input=json.loads(command), text=True, check=True)
 
     def test_release_metadata_matches_health_dependency(self):
         info = plistlib.loads(pathlib.Path('ios/Runner/Info.plist').read_bytes())
