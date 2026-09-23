@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
@@ -305,6 +305,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     final exerciseService = context.watch<ExerciseService>();
     final session = programService.getSessionTypeById(widget.sessionTypeId)!;
     final exercises = exerciseService.getExercisesByIds(session.exerciseIds);
+    final allSets = _exerciseSets.values.expand((sets) => sets).toList();
+    final entered = allSets.where((s) => s.weight > 0 && s.weight.isFinite && s.reps > 0).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -370,10 +372,31 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
           padding: AppSpacing.paddingMd.add(EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom)),
-          child: FilledButton(
-            onPressed: _isSaving ? null : _completeWorkout,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-            child: Text(_isSaving ? 'Saving...' : 'Complete Workout'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                Expanded(child: Text('Session progress', style: context.textStyles.labelMedium)),
+                Text('$entered / ${allSets.length} sets entered',
+                  style: context.textStyles.labelSmall?.copyWith(fontFeatures: metricFigures)),
+              ]),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: allSets.isEmpty ? 0 : entered / allSets.length,
+                minHeight: 4, borderRadius: BorderRadius.circular(4),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                onPressed: _isSaving ? null : () {
+                  HapticFeedback.lightImpact();
+                  _completeWorkout();
+                },
+                icon: _isSaving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.check_rounded),
+                label: Text(_isSaving ? 'Saving session…' : 'Finish session'),
+              )),
+            ],
           ),
         ),
       ),
@@ -477,7 +500,12 @@ class ExerciseBlock extends StatelessWidget {
                   final url = (exercise.videoUrl as String).trim();
                   final youtubeId = YoutubeInlinePlayer.extractVideoId(url);
                   if (youtubeId != null) {
-                    return YoutubeInlinePlayer(url: url, title: exercise.name as String? ?? 'Video');
+                    return ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.play_circle_outline_rounded),
+                      title: const Text('Technique video'),
+                      children: [YoutubeInlinePlayer(url: url, title: exercise.name as String? ?? 'Video')],
+                    );
                   }
 
                   return _KeyValueRow(
@@ -509,12 +537,15 @@ class ExerciseBlock extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
-                  const SizedBox(width: 40),
+                  const SizedBox(width: 44),
                   Expanded(child: Text('Weight (${context.watch<UserService>().currentUser?.useKg == false ? 'lb' : 'kg'})', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center)),
                   Expanded(child: Text('Reps', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center)),
                   const SizedBox(width: 8),
                 ],
               ),
+              const SizedBox(height: AppSpacing.sm),
+              Text('Previous marks appear below each set.',
+                style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: AppSpacing.sm),
               ...sets.asMap().entries.map((entry) {
                 final index = entry.key;
@@ -607,54 +638,63 @@ class _SetRowState extends State<SetRow> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Row(
-      children: [
-        SizedBox(
-          width: 40,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('${widget.setNumber}', style: context.textStyles.titleMedium?.semiBold, textAlign: TextAlign.center),
-              const SizedBox(height: 2),
-              Text(widget.isWarmup ? 'W' : 'S', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ],
-          ),
-        ),
-        Expanded(
-          child: TextField(
+    final hasValues = widget.set.weight > 0 && widget.set.weight.isFinite && widget.set.reps > 0;
+    final cs = theme.colorScheme;
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      decoration: BoxDecoration(
+        color: hasValues ? cs.primaryContainer.withValues(alpha: 0.35) : cs.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: hasValues ? cs.primary.withValues(alpha: 0.35) : cs.outlineVariant),
+      ),
+      child: Column(children: [
+        Row(children: [
+          SizedBox(width: 36, child: Column(children: [
+            Text('${widget.setNumber}', style: context.textStyles.titleMedium?.copyWith(fontFeatures: metricFigures)),
+            Text(widget.isWarmup ? 'WARM' : 'SET',
+              style: context.textStyles.labelSmall?.copyWith(fontSize: 9, letterSpacing: 0.6, color: cs.onSurfaceVariant)),
+          ])),
+          Expanded(child: Semantics(label: 'Set ${widget.setNumber} weight', child: TextField(
             controller: _weightController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+            style: context.textStyles.titleMedium?.copyWith(fontFeatures: metricFigures),
             textAlign: TextAlign.center,
-            decoration: InputDecoration(
-              hintText: _weightHint ?? '0',
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
-            ),
+            decoration: InputDecoration(hintText: _weightHint ?? '—',
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14)),
             onChanged: (value) {
-              final weight = double.tryParse(value) ?? 0;
+              final weight = double.tryParse(value.replaceAll(',', '.')) ?? 0;
               widget.onUpdate(widget.set.copyWith(weight: weight, updatedAt: DateTime.now()));
             },
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: TextField(
+          ))),
+          const SizedBox(width: 8),
+          Expanded(child: Semantics(label: 'Set ${widget.setNumber} repetitions', child: TextField(
             controller: _repsController,
             keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            style: context.textStyles.titleMedium?.copyWith(fontFeatures: metricFigures),
             textAlign: TextAlign.center,
-            decoration: InputDecoration(
-              hintText: _repsHint ?? '0',
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
-            ),
+            decoration: InputDecoration(hintText: _repsHint ?? '—',
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14)),
             onChanged: (value) {
               final reps = int.tryParse(value) ?? 0;
               widget.onUpdate(widget.set.copyWith(reps: reps, updatedAt: DateTime.now()));
             },
-          ),
+            onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+          ))),
+        ]),
+        if (_weightHint != null || _repsHint != null) Padding(
+          padding: const EdgeInsets.only(top: 8, left: 36),
+          child: Row(children: [
+            Icon(Icons.history_rounded, size: 13, color: cs.onSurfaceVariant),
+            const SizedBox(width: 5),
+            Expanded(child: Text('Previous: ${_weightHint ?? '—'} × ${_repsHint ?? '—'}',
+              style: context.textStyles.labelSmall?.copyWith(color: cs.onSurfaceVariant, fontFeatures: metricFigures))),
+            if (hasValues) Icon(Icons.check_circle_rounded, size: 16, color: cs.primary),
+          ]),
         ),
-        const SizedBox(width: 8),
-      ],
+      ]),
     );
   }
 }

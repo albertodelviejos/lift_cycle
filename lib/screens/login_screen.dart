@@ -63,8 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _AuthHeader(
-                    title: 'Bienvenido/a',
-                    subtitle: 'Inicia sesión para continuar con tu ciclo.',
+                    title: 'Lift Cycle',
+                    subtitle: 'Tu entrenamiento. Tus marcas. Tu siguiente paso.',
                     icon: Icons.fitness_center,
                   ),
                   const SizedBox(height: AppSpacing.lg),

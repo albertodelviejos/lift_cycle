@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/models/program.dart';
@@ -54,6 +55,7 @@ class _ProgramsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeProgram = programService.activeProgram ?? programs.first;
     final sessions = programService.getSessionsForProgram(activeProgram.id);
+    final nextId = context.watch<WorkoutService>().getNextSessionForProgram(activeProgram, sessions);
 
     return Stack(
       children: [
@@ -172,6 +174,7 @@ class _ProgramsBody extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: SessionCard(
+                    isNext: session.id == nextId,
                     label: session.label,
                     name: session.name,
                     exerciseCount: exercises.length,
@@ -510,6 +513,7 @@ class SessionCard extends StatelessWidget {
   final String name;
   final int exerciseCount;
   final List<String> exercises;
+  final bool isNext;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -519,6 +523,7 @@ class SessionCard extends StatelessWidget {
     required this.name,
     required this.exerciseCount,
     required this.exercises,
+    this.isNext = false,
     this.onEdit,
     this.onDelete,
   });
@@ -528,11 +533,17 @@ class SessionCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: isNext ? theme.colorScheme.primary : theme.colorScheme.outlineVariant, width: isNext ? 1.5 : 1)),
       child: Padding(
         padding: AppSpacing.paddingMd,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (isNext) Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text('UP NEXT', style: context.textStyles.labelSmall?.copyWith(color: theme.colorScheme.primary, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
+            ),
             Row(
               children: [
                 Container(
@@ -549,7 +560,7 @@ class SessionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: context.textStyles.titleMedium?.semiBold, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(name, style: context.textStyles.titleMedium?.semiBold, maxLines: 2, overflow: TextOverflow.ellipsis),
                       Text('$exerciseCount exercises', style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                     ],
                   ),

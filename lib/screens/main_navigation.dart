@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lift_cycle/widgets/entrance.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lift_cycle/screens/home_screen.dart';
 import 'package:lift_cycle/screens/programs_screen.dart';
@@ -24,6 +26,14 @@ class _MainNavigationState extends State<MainNavigation> {
     _currentIndex = widget.initialIndex;
   }
 
+  @override
+  void didUpdateWidget(covariant MainNavigation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialIndex != widget.initialIndex) {
+      _currentIndex = widget.initialIndex;
+    }
+  }
+
   final List<Widget> _screens = const [
     HomeScreen(),
     ProgramsScreen(),
@@ -33,6 +43,8 @@ class _MainNavigationState extends State<MainNavigation> {
   ];
 
   void _onTap(int index) {
+    if (index == _currentIndex) return;
+    HapticFeedback.selectionClick();
     setState(() => _currentIndex = index);
     switch (index) {
       case 0:
@@ -56,17 +68,30 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: _onTap,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Program'),
-          NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-          NavigationDestination(icon: Icon(Icons.show_chart), label: 'Progress'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
-        ],
+      body: Entrance(
+          child: IndexedStack(index: _currentIndex, children: _screens)),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+            border: Border(
+                top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant))),
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _onTap,
+          destinations: const [
+            NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Today'),
+            NavigationDestination(
+                icon: Icon(Icons.fitness_center_rounded), label: 'Program'),
+            NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+            NavigationDestination(
+                icon: Icon(Icons.insights_rounded), label: 'Progress'),
+            NavigationDestination(
+                icon: Icon(Icons.tune_rounded), label: 'Settings'),
+          ],
+        ),
       ),
     );
   }

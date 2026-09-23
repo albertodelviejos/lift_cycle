@@ -79,11 +79,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<String>(
               value: _selectedExerciseId,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Select Exercise',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
               ),
-              items: exerciseService.exercises.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(),
+              items: exerciseService.exercises.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name, overflow: TextOverflow.ellipsis))).toList(),
               onChanged: (value) => setState(() => _selectedExerciseId = value),
             ),
             if (_selectedExerciseId != null) ...[
@@ -268,30 +269,18 @@ class ProgressFiltersBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: onPickRange,
-                icon: Icon(Icons.date_range, color: Theme.of(context).colorScheme.primary),
-                label: Text(rangeText, style: context.textStyles.labelLarge),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            SizedBox(
-              width: 190,
-              child: DropdownButtonFormField<String?>(
-                value: selectedSessionTypeId,
-                decoration: InputDecoration(
-                  labelText: 'Session',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
-                items: items,
-                onChanged: onSessionTypeChanged,
-              ),
-            ),
-          ],
+        OutlinedButton.icon(
+          onPressed: onPickRange,
+          icon: const Icon(Icons.date_range_rounded),
+          label: Text(rangeText),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String?>(
+          value: selectedSessionTypeId,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Session'),
+          items: items,
+          onChanged: onSessionTypeChanged,
         ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
@@ -421,7 +410,7 @@ class TimeSeriesLineChartCard extends StatelessWidget {
                 LineChartData(
                   minY: yMin,
                   maxY: yMax,
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
+                  gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: Theme.of(context).colorScheme.outlineVariant, strokeWidth: 1, dashArray: [4, 4])),
                   titlesData: FlTitlesData(
                     leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44)),
                     bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28, interval: _bottomInterval(spots.length), getTitlesWidget: (value, meta) {
@@ -437,10 +426,11 @@ class TimeSeriesLineChartCard extends StatelessWidget {
                     LineChartBarData(
                       spots: spots,
                       isCurved: true,
+                      preventCurveOverShooting: true,
                       color: color,
                       barWidth: 3,
                       dotData: FlDotData(show: spots.length <= 20),
-                      belowBarData: BarAreaData(show: true, color: color.withValues(alpha: 0.10)),
+                      belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.20), color.withValues(alpha: 0.01)])),
                     ),
                   ],
                 ),
@@ -504,7 +494,7 @@ class TimeSeriesBarChartCard extends StatelessWidget {
               child: BarChart(
                 BarChartData(
                   maxY: maxY * 1.12,
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
+                  gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: Theme.of(context).colorScheme.outlineVariant, strokeWidth: 1, dashArray: [4, 4])),
                   borderData: FlBorderData(show: false),
                   barGroups: groups,
                   titlesData: FlTitlesData(
@@ -632,7 +622,7 @@ class WeeklyMuscleVolumeChartCard extends StatelessWidget {
               child: BarChart(
                 BarChartData(
                   maxY: maxY * 1.12,
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
+                  gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: Theme.of(context).colorScheme.outlineVariant, strokeWidth: 1, dashArray: [4, 4])),
                   borderData: FlBorderData(show: false),
                   barGroups: groups,
                   titlesData: FlTitlesData(
@@ -726,7 +716,7 @@ class BodyMetricChart extends StatelessWidget {
               height: 200,
               child: LineChart(
                 LineChartData(
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
+                  gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: Theme.of(context).colorScheme.outlineVariant, strokeWidth: 1, dashArray: [4, 4])),
                   titlesData: FlTitlesData(
                     leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
                     bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -738,6 +728,7 @@ class BodyMetricChart extends StatelessWidget {
                     LineChartBarData(
                       spots: spots,
                       isCurved: true,
+                      preventCurveOverShooting: true,
                       color: color,
                       barWidth: 3,
                       dotData: FlDotData(show: true),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppSpacing {
   // Spacing values
@@ -74,330 +73,160 @@ extension TextStyleExtensions on TextStyle {
   TextStyle withSize(double size) => copyWith(fontSize: size);
 }
 
-// =============================================================================
-// COLORS
-// =============================================================================
-
-/// Vibrant fitness-focused color palette for light mode
-class LightModeColors {
-  // Primary: Deep energetic blue
-  static const lightPrimary = Color(0xFF1A237E);
-  static const lightOnPrimary = Color(0xFFFFFFFF);
-  static const lightPrimaryContainer = Color(0xFFD1D5F9);
-  static const lightOnPrimaryContainer = Color(0xFF0A0E3D);
-
-  // Secondary: Electric orange accent
-  static const lightSecondary = Color(0xFFFF6F00);
-  static const lightOnSecondary = Color(0xFFFFFFFF);
-
-  // Tertiary: Success teal
-  static const lightTertiary = Color(0xFF00BFA5);
-  static const lightOnTertiary = Color(0xFFFFFFFF);
-
-  // Error colors
-  static const lightError = Color(0xFFD32F2F);
-  static const lightOnError = Color(0xFFFFFFFF);
-  static const lightErrorContainer = Color(0xFFFFDAD6);
-  static const lightOnErrorContainer = Color(0xFF410002);
-
-  // Surface and background
-  static const lightSurface = Color(0xFFFFFFFF);
-  static const lightOnSurface = Color(0xFF1A1C1E);
-  static const lightBackground = Color(0xFFF5F7FA);
-  static const lightSurfaceVariant = Color(0xFFE8EAF6);
-  static const lightOnSurfaceVariant = Color(0xFF44474E);
-
-  // Outline and shadow
-  static const lightOutline = Color(0xFFBDBDBD);
-  static const lightShadow = Color(0xFF000000);
-  static const lightInversePrimary = Color(0xFF9FA8DA);
+/// Shared identity for both appearances.
+class LiftColors {
+  static const ink = Color(0xFF18201C);
+  static const lime = Color(0xFFD1F58A);
 }
 
-/// Dark mode colors with vibrant accents
-class DarkModeColors {
-  // Primary: Bright blue for visibility
-  static const darkPrimary = Color(0xFF9FA8DA);
-  static const darkOnPrimary = Color(0xFF0A0E3D);
-  static const darkPrimaryContainer = Color(0xFF303F9F);
-  static const darkOnPrimaryContainer = Color(0xFFD1D5F9);
+ThemeData get lightTheme => _theme(Brightness.light);
+ThemeData get darkTheme => _theme(Brightness.dark);
 
-  // Secondary: Bright orange
-  static const darkSecondary = Color(0xFFFFAB40);
-  static const darkOnSecondary = Color(0xFF4D2800);
-
-  // Tertiary: Bright teal
-  static const darkTertiary = Color(0xFF64FFDA);
-  static const darkOnTertiary = Color(0xFF003D33);
-
-  // Error colors
-  static const darkError = Color(0xFFEF5350);
-  static const darkOnError = Color(0xFF5D0000);
-  static const darkErrorContainer = Color(0xFFC62828);
-  static const darkOnErrorContainer = Color(0xFFFFDAD6);
-
-  // Surface and background
-  static const darkSurface = Color(0xFF121212);
-  static const darkOnSurface = Color(0xFFE8EAED);
-  static const darkSurfaceVariant = Color(0xFF2C2C2C);
-  static const darkOnSurfaceVariant = Color(0xFFC4C7CF);
-
-  // Outline and shadow
-  static const darkOutline = Color(0xFF757575);
-  static const darkShadow = Color(0xFF000000);
-  static const darkInversePrimary = Color(0xFF1A237E);
-}
-
-/// Font size constants
-class FontSizes {
-  static const double displayLarge = 57.0;
-  static const double displayMedium = 45.0;
-  static const double displaySmall = 36.0;
-  static const double headlineLarge = 32.0;
-  static const double headlineMedium = 28.0;
-  static const double headlineSmall = 24.0;
-  static const double titleLarge = 22.0;
-  static const double titleMedium = 16.0;
-  static const double titleSmall = 14.0;
-  static const double labelLarge = 14.0;
-  static const double labelMedium = 12.0;
-  static const double labelSmall = 11.0;
-  static const double bodyLarge = 16.0;
-  static const double bodyMedium = 14.0;
-  static const double bodySmall = 12.0;
-}
-
-// =============================================================================
-// THEMES
-// =============================================================================
-
-/// Light theme with modern, neutral aesthetic
-ThemeData get lightTheme => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.light(
-    primary: LightModeColors.lightPrimary,
-    onPrimary: LightModeColors.lightOnPrimary,
-    primaryContainer: LightModeColors.lightPrimaryContainer,
-    onPrimaryContainer: LightModeColors.lightOnPrimaryContainer,
-    secondary: LightModeColors.lightSecondary,
-    onSecondary: LightModeColors.lightOnSecondary,
-    tertiary: LightModeColors.lightTertiary,
-    onTertiary: LightModeColors.lightOnTertiary,
-    error: LightModeColors.lightError,
-    onError: LightModeColors.lightOnError,
-    errorContainer: LightModeColors.lightErrorContainer,
-    onErrorContainer: LightModeColors.lightOnErrorContainer,
-    surface: LightModeColors.lightSurface,
-    onSurface: LightModeColors.lightOnSurface,
-    surfaceContainerHighest: LightModeColors.lightSurfaceVariant,
-    onSurfaceVariant: LightModeColors.lightOnSurfaceVariant,
-    outline: LightModeColors.lightOutline,
-    shadow: LightModeColors.lightShadow,
-    inversePrimary: LightModeColors.lightInversePrimary,
-  ),
-  brightness: Brightness.light,
-  scaffoldBackgroundColor: LightModeColors.lightBackground,
-  appBarTheme: const AppBarTheme(
-    backgroundColor: Colors.transparent,
-    foregroundColor: LightModeColors.lightOnSurface,
-    elevation: 0,
-    scrolledUnderElevation: 0,
-  ),
-  cardTheme: CardThemeData(
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: BorderSide(
-        color: LightModeColors.lightOutline.withValues(alpha: 0.2),
-        width: 1,
-      ),
-    ),
-  ),
-  elevatedButtonTheme: ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: LightModeColors.lightPrimary,
-      foregroundColor: LightModeColors.lightOnPrimary,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+ThemeData _theme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: const Color(0xFF63832B),
+    brightness: brightness,
+  ).copyWith(
+    primary: dark ? LiftColors.lime : const Color(0xFF46651E),
+    onPrimary: dark ? LiftColors.ink : Colors.white,
+    primaryContainer: dark ? const Color(0xFF303F22) : const Color(0xFFE5F2CE),
+    onPrimaryContainer: dark ? LiftColors.lime : const Color(0xFF263A10),
+    secondary: dark ? const Color(0xFFFFBF97) : const Color(0xFF9E4A23),
+    onSecondary: dark ? const Color(0xFF44200D) : Colors.white,
+    tertiary: dark ? const Color(0xFF91D5C6) : const Color(0xFF24695B),
+    surface: dark ? const Color(0xFF151C18) : const Color(0xFFFEFFFA),
+    onSurface: dark ? const Color(0xFFF0F3EA) : LiftColors.ink,
+    onSurfaceVariant: dark ? const Color(0xFFB0BBAE) : const Color(0xFF5B665A),
+    surfaceContainerHighest:
+        dark ? const Color(0xFF28312A) : const Color(0xFFEAF0E4),
+    outline: dark ? const Color(0xFF7C897B) : const Color(0xFF7A8676),
+    outlineVariant: dark ? const Color(0xFF354034) : const Color(0xFFDCE3D5),
+  );
+  final base = ThemeData(
+      useMaterial3: true, colorScheme: scheme, brightness: brightness);
+  final text = base.textTheme
+      .copyWith(
+        headlineLarge: base.textTheme.headlineLarge?.copyWith(
+            fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2),
+        headlineMedium: base.textTheme.headlineMedium?.copyWith(
+            fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.8),
+        headlineSmall: base.textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
+        titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4),
+        titleMedium:
+            base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        labelLarge:
+            base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.45),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.4),
+      )
+      .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
+  final button = FilledButton.styleFrom(
+    minimumSize: const Size(48, 52),
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    textStyle: text.labelLarge,
+  );
+  return base.copyWith(
+    scaffoldBackgroundColor:
+        dark ? const Color(0xFF0D130F) : const Color(0xFFF4F6EE),
+    textTheme: text,
+    appBarTheme: AppBarTheme(
+      backgroundColor: dark ? const Color(0xFF0D130F) : const Color(0xFFF4F6EE),
+      foregroundColor: scheme.onSurface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleSpacing: 20,
+      toolbarHeight: 72,
+      titleTextStyle: text.headlineMedium,
     ),
-  ),
-  filledButtonTheme: FilledButtonThemeData(
-    style: FilledButton.styleFrom(
-      backgroundColor: LightModeColors.lightSecondary,
-      foregroundColor: LightModeColors.lightOnSecondary,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ),
-  ),
-  outlinedButtonTheme: OutlinedButtonThemeData(
-    style: OutlinedButton.styleFrom(
-      foregroundColor: LightModeColors.lightPrimary,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      side: const BorderSide(color: LightModeColors.lightPrimary),
-    ),
-  ),
-  iconButtonTheme: IconButtonThemeData(
-    style: IconButton.styleFrom(
-      foregroundColor: LightModeColors.lightOnSurface,
-    ),
-  ),
-  floatingActionButtonTheme: const FloatingActionButtonThemeData(
-    backgroundColor: LightModeColors.lightSecondary,
-    foregroundColor: LightModeColors.lightOnSecondary,
-  ),
-  textTheme: _buildTextTheme(Brightness.light),
-);
-
-/// Dark theme with good contrast and readability
-ThemeData get darkTheme => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.dark(
-    primary: DarkModeColors.darkPrimary,
-    onPrimary: DarkModeColors.darkOnPrimary,
-    primaryContainer: DarkModeColors.darkPrimaryContainer,
-    onPrimaryContainer: DarkModeColors.darkOnPrimaryContainer,
-    secondary: DarkModeColors.darkSecondary,
-    onSecondary: DarkModeColors.darkOnSecondary,
-    tertiary: DarkModeColors.darkTertiary,
-    onTertiary: DarkModeColors.darkOnTertiary,
-    error: DarkModeColors.darkError,
-    onError: DarkModeColors.darkOnError,
-    errorContainer: DarkModeColors.darkErrorContainer,
-    onErrorContainer: DarkModeColors.darkOnErrorContainer,
-    surface: DarkModeColors.darkSurface,
-    onSurface: DarkModeColors.darkOnSurface,
-    surfaceContainerHighest: DarkModeColors.darkSurfaceVariant,
-    onSurfaceVariant: DarkModeColors.darkOnSurfaceVariant,
-    outline: DarkModeColors.darkOutline,
-    shadow: DarkModeColors.darkShadow,
-    inversePrimary: DarkModeColors.darkInversePrimary,
-  ),
-  brightness: Brightness.dark,
-  scaffoldBackgroundColor: DarkModeColors.darkSurface,
-  appBarTheme: const AppBarTheme(
-    backgroundColor: Colors.transparent,
-    foregroundColor: DarkModeColors.darkOnSurface,
-    elevation: 0,
-    scrolledUnderElevation: 0,
-  ),
-  cardTheme: CardThemeData(
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: BorderSide(
-        color: DarkModeColors.darkOutline.withValues(alpha: 0.2),
-        width: 1,
-      ),
-    ),
-  ),
-  elevatedButtonTheme: ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: DarkModeColors.darkPrimary,
-      foregroundColor: DarkModeColors.darkOnPrimary,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    cardTheme: CardThemeData(
+      color: scheme.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: shape.copyWith(side: BorderSide(color: scheme.outlineVariant)),
     ),
-  ),
-  filledButtonTheme: FilledButtonThemeData(
-    style: FilledButton.styleFrom(
-      backgroundColor: DarkModeColors.darkSecondary,
-      foregroundColor: DarkModeColors.darkOnSecondary,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+    filledButtonTheme: FilledButtonThemeData(style: button),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+        style: button.copyWith(
+      backgroundColor: WidgetStatePropertyAll(scheme.primary),
+      foregroundColor: WidgetStatePropertyAll(scheme.onPrimary),
+      elevation: const WidgetStatePropertyAll(0),
+    )),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: button.copyWith(
+      side: WidgetStatePropertyAll(BorderSide(color: scheme.outlineVariant)),
+    )),
+    textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      textStyle: text.labelLarge,
+    )),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      elevation: 2,
+      shape: shape,
+      extendedTextStyle: text.labelLarge,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.outlineVariant)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.primary, width: 2)),
+      hintStyle: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 76,
+      elevation: 0,
+      backgroundColor: scheme.surface,
+      indicatorColor: scheme.primaryContainer,
+      surfaceTintColor: Colors.transparent,
+      labelTextStyle: WidgetStatePropertyAll(
+          text.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      side: BorderSide(color: scheme.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      selectedColor: scheme.primaryContainer,
+      labelStyle: text.labelMedium,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     ),
-  ),
-  outlinedButtonTheme: OutlinedButtonThemeData(
-    style: OutlinedButton.styleFrom(
-      foregroundColor: DarkModeColors.darkPrimary,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      side: const BorderSide(color: DarkModeColors.darkPrimary),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
-  ),
-  iconButtonTheme: IconButtonThemeData(
-    style: IconButton.styleFrom(
-      foregroundColor: DarkModeColors.darkOnSurface,
+    dialogTheme: DialogThemeData(backgroundColor: scheme.surface, shape: shape),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: shape,
+      backgroundColor: scheme.inverseSurface,
     ),
-  ),
-  floatingActionButtonTheme: const FloatingActionButtonThemeData(
-    backgroundColor: DarkModeColors.darkSecondary,
-    foregroundColor: DarkModeColors.darkOnSecondary,
-  ),
-  textTheme: _buildTextTheme(Brightness.dark),
-);
-
-/// Build text theme using Inter font family
-TextTheme _buildTextTheme(Brightness brightness) {
-  return TextTheme(
-    displayLarge: GoogleFonts.inter(
-      fontSize: FontSizes.displayLarge,
-      fontWeight: FontWeight.w400,
-      letterSpacing: -0.25,
-    ),
-    displayMedium: GoogleFonts.inter(
-      fontSize: FontSizes.displayMedium,
-      fontWeight: FontWeight.w400,
-    ),
-    displaySmall: GoogleFonts.inter(
-      fontSize: FontSizes.displaySmall,
-      fontWeight: FontWeight.w400,
-    ),
-    headlineLarge: GoogleFonts.inter(
-      fontSize: FontSizes.headlineLarge,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -0.5,
-    ),
-    headlineMedium: GoogleFonts.inter(
-      fontSize: FontSizes.headlineMedium,
-      fontWeight: FontWeight.w600,
-    ),
-    headlineSmall: GoogleFonts.inter(
-      fontSize: FontSizes.headlineSmall,
-      fontWeight: FontWeight.w600,
-    ),
-    titleLarge: GoogleFonts.inter(
-      fontSize: FontSizes.titleLarge,
-      fontWeight: FontWeight.w600,
-    ),
-    titleMedium: GoogleFonts.inter(
-      fontSize: FontSizes.titleMedium,
-      fontWeight: FontWeight.w500,
-    ),
-    titleSmall: GoogleFonts.inter(
-      fontSize: FontSizes.titleSmall,
-      fontWeight: FontWeight.w500,
-    ),
-    labelLarge: GoogleFonts.inter(
-      fontSize: FontSizes.labelLarge,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.1,
-    ),
-    labelMedium: GoogleFonts.inter(
-      fontSize: FontSizes.labelMedium,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.5,
-    ),
-    labelSmall: GoogleFonts.inter(
-      fontSize: FontSizes.labelSmall,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.5,
-    ),
-    bodyLarge: GoogleFonts.inter(
-      fontSize: FontSizes.bodyLarge,
-      fontWeight: FontWeight.w400,
-      letterSpacing: 0.15,
-    ),
-    bodyMedium: GoogleFonts.inter(
-      fontSize: FontSizes.bodyMedium,
-      fontWeight: FontWeight.w400,
-      letterSpacing: 0.25,
-    ),
-    bodySmall: GoogleFonts.inter(
-      fontSize: FontSizes.bodySmall,
-      fontWeight: FontWeight.w400,
-      letterSpacing: 0.4,
-    ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHighest),
+    listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        iconColor: scheme.primary),
   );
 }
+
+const metricFigures = [FontFeature.tabularFigures()];

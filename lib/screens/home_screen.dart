@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:lift_cycle/models/session_type.dart';
+import 'package:lift_cycle/widgets/entrance.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -31,135 +33,192 @@ class HomeScreen extends StatelessWidget {
     final latestMetric = bodyMetricsService.getLatestMetric();
     final user = userService.currentUser;
 
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: AppSpacing.paddingMd,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: AppSpacing.lg),
-              Text('Welcome back,', style: context.textStyles.titleMedium),
-              Text(userService.currentUser?.name ?? 'Athlete', style: context.textStyles.headlineLarge?.bold),
-              const SizedBox(height: AppSpacing.xl),
-              if (nextSession != null) NextSessionCard(session: nextSession),
-              const SizedBox(height: AppSpacing.lg),
-               QuickStatsRow(
-                workoutsThisWeek: workoutService.getWorkoutsInDateRange(
-                  DateTime.now().subtract(const Duration(days: 7)),
-                  DateTime.now(),
-                ).length,
-                latestWeight: latestMetric?.weight,
-                 useKg: user?.useKg ?? true,
-              ),
-              const SizedBox(height: AppSpacing.md),
-               if (user != null)
-                 TodayCaloriesSummaryCard(
-                   userId: user.id,
-                   userUsesKg: user.useKg,
-                   userHeightCm: user.heightCm,
-                   userSex: user.sex,
-                   bodyMetricsService: bodyMetricsService,
-                   workoutService: workoutService,
-                   programService: programService,
-                   exerciseService: exerciseService,
-                 ),
-               if (user != null) const SizedBox(height: AppSpacing.md),
-              const TodayStepsQuickAddCard(),
-              const SizedBox(height: AppSpacing.xl),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Recent Workouts', style: context.textStyles.titleLarge?.semiBold),
-                  if (recentWorkouts.isNotEmpty)
-                    TextButton(
-                      onPressed: () => context.go('/history'),
-                      child: const Text('View All'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (recentWorkouts.isEmpty)
-                EmptyStateCard(
-                  icon: Icons.fitness_center,
-                  message: 'No workouts yet',
-                  subMessage: 'Start your first workout to track your progress',
-                )
+              Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(DateFormat('EEEE, d MMM').format(DateTime.now()).toUpperCase(),
+                    style: context.textStyles.labelSmall?.copyWith(letterSpacing: 1.8, color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 8),
+                  Text('Your next rep.', style: context.textStyles.headlineLarge),
+                ])),
+                IconButton.filledTonal(
+                  tooltip: 'Profile and settings',
+                  onPressed: () => context.go('/settings'),
+                  icon: const Icon(Icons.tune_rounded),
+                ),
+              ]),
+              const SizedBox(height: 24),
+              if (nextSession != null)
+                Entrance(child: NextSessionCard(session: nextSession, programName: activeProgram!.name))
               else
-                ...recentWorkouts.map((workout) {
+                Card(child: Padding(padding: AppSpacing.paddingLg, child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(activeProgram == null ? 'Build your routine' : 'Cycle complete',
+                      style: context.textStyles.headlineSmall),
+                    const SizedBox(height: 8),
+                    Text(activeProgram == null ? 'Choose a program to start your next session.' : 'Your history is saved. Visit your program to plan what comes next.'),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: () => context.go('/programs'), child: const Text('View program')),
+                  ],
+                ))),
+              const SizedBox(height: 24),
+              _TrainingWeek(workoutService: workoutService),
+              const SizedBox(height: 16),
+              QuickStatsRow(
+                workoutsThisWeek: workoutService.getWorkoutsInDateRange(
+                  DateTime.now().subtract(const Duration(days: 7)), DateTime.now()).length,
+                latestWeight: latestMetric?.weight, useKg: user?.useKg ?? true,
+              ),
+              const SizedBox(height: 28),
+              Row(children: [
+                Expanded(child: Text('Recent sessions', style: context.textStyles.titleLarge)),
+                if (recentWorkouts.isNotEmpty)
+                  TextButton(onPressed: () => context.go('/history'), child: const Text('View all')),
+              ]),
+              const SizedBox(height: 12),
+              if (recentWorkouts.isEmpty)
+                const EmptyStateCard(icon: Icons.fitness_center_rounded, message: 'Your story starts here',
+                  subMessage: 'Complete a session and watch your training build up.')
+              else
+                ...recentWorkouts.take(3).map((workout) {
                   final session = programService.getSessionTypeById(workout.sessionTypeId);
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: RecentWorkoutCard(
-                      sessionName: session?.name ?? 'Workout',
-                      label: session?.label ?? '',
-                      date: workout.startTime,
-                      duration: workout.duration,
-                      onTap: () => context.go('/history/${workout.id}'),
-                    ),
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: RecentWorkoutCard(sessionName: session?.name ?? 'Workout',
+                      label: session?.label ?? '', date: workout.startTime, duration: workout.duration,
+                      onTap: () => context.push('/history/${workout.id}')),
                   );
                 }),
+              const SizedBox(height: 24),
+              Text('Beyond the gym', style: context.textStyles.titleLarge),
+              const SizedBox(height: 12),
+              if (user != null) ...[
+                TodayCaloriesSummaryCard(userId: user.id, userUsesKg: user.useKg,
+                  userHeightCm: user.heightCm, userSex: user.sex,
+                  bodyMetricsService: bodyMetricsService, workoutService: workoutService,
+                  programService: programService, exerciseService: exerciseService),
+                const SizedBox(height: 12),
+              ],
+              const TodayStepsQuickAddCard(),
             ],
           ),
         ),
       ),
-      floatingActionButton: nextSession != null
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push('/workout/${nextSession.id}'),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Start Workout'),
-            )
-          : null,
     );
   }
 }
 
 class NextSessionCard extends StatelessWidget {
-  final dynamic session;
-
-  const NextSessionCard({super.key, required this.session});
+  final SessionType session;
+  final String? programName;
+  const NextSessionCard({super.key, required this.session, this.programName});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
       width: double.infinity,
-      padding: AppSpacing.paddingLg,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.8)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        color: LiftColors.ink,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0xFF354734)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Text('Session ${session.label}', style: context.textStyles.labelLarge?.copyWith(color: theme.colorScheme.onPrimary)),
-              ),
+      child: Stack(children: [
+        Positioned(right: -56, top: -65, child: ExcludeSemantics(child: IgnorePointer(
+          child: Container(width: 220, height: 220, decoration: BoxDecoration(
+            shape: BoxShape.circle, border: Border.all(color: LiftColors.lime.withValues(alpha: 0.09), width: 38),
+          )),
+        ))),
+        Padding(padding: const EdgeInsets.all(24), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.bolt_rounded, color: LiftColors.lime, size: 18),
+              const SizedBox(width: 6),
+              Text('UP NEXT', style: context.textStyles.labelSmall?.copyWith(color: LiftColors.lime, letterSpacing: 2)),
               const Spacer(),
-              Icon(Icons.arrow_forward, color: theme.colorScheme.onPrimary),
+              Text('SESSION ${session.label}', style: context.textStyles.labelSmall?.copyWith(color: const Color(0xFFBCC9B5), letterSpacing: 1)),
+            ]),
+            const SizedBox(height: 24),
+            Text(session.name, style: context.textStyles.headlineLarge?.copyWith(color: Colors.white)),
+            if (programName != null) ...[
+              const SizedBox(height: 8),
+              Text(programName!, style: context.textStyles.bodyMedium?.copyWith(color: const Color(0xFFBCC9B5))),
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text('Next Up', style: context.textStyles.labelMedium?.copyWith(color: theme.colorScheme.onPrimary.withValues(alpha: 0.8))),
-          const SizedBox(height: AppSpacing.xs),
-          Text(session.name, style: context.textStyles.headlineMedium?.semiBold?.copyWith(color: theme.colorScheme.onPrimary)),
-          const SizedBox(height: AppSpacing.sm),
-          Text('${session.exerciseIds.length} exercises', style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onPrimary.withValues(alpha: 0.9))),
-        ],
-      ),
+            const SizedBox(height: 16),
+            Text('${session.exerciseIds.length} exercises · One session stronger',
+              style: context.textStyles.bodySmall?.copyWith(color: const Color(0xFFBCC9B5))),
+            const SizedBox(height: 24),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: LiftColors.lime, foregroundColor: LiftColors.ink),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                context.push('/workout/${session.id}');
+              },
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Start session'),
+            )),
+          ],
+        )),
+      ]),
     );
+  }
+}
+
+class _TrainingWeek extends StatelessWidget {
+  final WorkoutService workoutService;
+  const _TrainingWeek({required this.workoutService});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final completed = workoutService.workoutLogs.where((w) => w.isCompleted).map((w) {
+      final d = w.startTime.toLocal();
+      return DateTime(d.year, d.month, d.day);
+    }).toSet();
+    return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('THIS WEEK', style: context.textStyles.labelSmall?.copyWith(letterSpacing: 1.5, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 16),
+        Row(children: List.generate(7, (i) {
+          final day = monday.add(Duration(days: i));
+          final trained = completed.contains(day);
+          final isToday = day == today;
+          return Expanded(child: Semantics(
+            label: '${DateFormat('EEEE d MMM').format(day)}, ${trained ? 'workout completed' : 'no workout'}${isToday ? ', today' : ''}',
+            excludeSemantics: true,
+            child: Column(children: [
+              Text(DateFormat('EEEEE').format(day), style: context.textStyles.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              Container(
+                width: 34, height: 34, alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: trained ? cs.primary : isToday ? cs.primaryContainer : Colors.transparent,
+                  shape: BoxShape.circle,
+                  border: isToday ? Border.all(color: cs.primary, width: 1.5) : null,
+                ),
+                child: trained ? Icon(Icons.check_rounded, size: 18, color: cs.onPrimary)
+                  : Text('${day.day}', style: context.textStyles.labelMedium?.copyWith(
+                      color: isToday ? cs.onPrimaryContainer : cs.onSurface, fontFeatures: metricFigures)),
+              ),
+            ]),
+          ));
+        })),
+      ],
+    )));
   }
 }
 
@@ -174,7 +233,7 @@ class QuickStatsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: StatCard(icon: Icons.check_circle, label: 'This Week', value: '$workoutsThisWeek', color: Theme.of(context).colorScheme.tertiary)),
+        Expanded(child: StatCard(icon: Icons.check_circle, label: 'Last 7 days', value: '$workoutsThisWeek', color: Theme.of(context).colorScheme.tertiary)),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: StatCard(
@@ -209,7 +268,7 @@ class StatCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(label, style: context.textStyles.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: AppSpacing.xs),
-            Text(value, style: context.textStyles.titleLarge?.bold),
+            Text(value, style: context.textStyles.headlineSmall?.copyWith(fontFeatures: metricFigures)),
           ],
         ),
       ),

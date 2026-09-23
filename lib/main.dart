@@ -108,7 +108,16 @@ class _AppInitializerState extends State<AppInitializer> {
         theme: lightTheme,
         darkTheme: darkTheme,
         themeMode: ThemeMode.system,
-        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
+        home: Scaffold(body: Center(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.fitness_center_rounded, size: 44),
+            const SizedBox(height: 20),
+            Text('LIFT CYCLE', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 4)),
+            const SizedBox(height: 24),
+            const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+          ],
+        ))),
       );
     }
 

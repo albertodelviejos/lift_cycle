@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -59,7 +58,13 @@ class HistoryScreen extends StatelessWidget {
                 if (index == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: WorkoutCalendar(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${workouts.length} sessions. All yours.', style: context.textStyles.headlineSmall),
+                      const SizedBox(height: 6),
+                      Text('Every rep adds up. Tap a training day to revisit it.',
+                        style: context.textStyles.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      const SizedBox(height: 20),
+                      WorkoutCalendar(
                       workoutDayKeys: workoutDayKeys,
                       onDaySelected: (day) {
                         final key = WorkoutCalendar.dayKey(day);
@@ -73,6 +78,7 @@ class HistoryScreen extends StatelessWidget {
                         );
                       },
                     ),
+                    ]),
                   );
                 }
 
