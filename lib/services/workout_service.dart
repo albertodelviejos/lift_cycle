@@ -28,34 +28,38 @@ class WorkoutService extends ChangeNotifier {
 
     try {
       debugPrint('WorkoutService: loading workouts for userId=$userId');
-      final workoutsData = await SupabaseService.select(
-        'workout_logs',
-        filters: {'user_id': userId},
-        orderBy: 'start_time',
-        ascending: false,
-      );
-
-      _workoutLogs = workoutsData.map((json) => WorkoutLog.fromJson(json)).toList();
-
-      // Load set logs for all workouts in one query.
-      // NOTE: The previous implementation used repeated `.or(...)` calls and
-      // an invalid `await query as List<...>` cast, which could fail at runtime
-      // and cause the whole history to appear empty.
-      final workoutIds = _workoutLogs.map((w) => w.id).toList();
-      if (workoutIds.isEmpty) {
-        _setLogs = [];
-      } else {
-        final setsData = await SupabaseConfig.client
-            .from('set_logs')
-            .select('*')
-            .inFilter('workout_log_id', workoutIds)
-            .order('workout_log_id', ascending: true)
-            .order('set_number', ascending: true);
-        _setLogs = (setsData as List)
-            .cast<Map<String, dynamic>>()
-            .map((json) => SetLog.fromJson(json))
-            .toList();
+      // PostgREST caps each response. Read every page in a stable order.
+      const pageSize = 500;
+      final workouts = <WorkoutLog>[];
+      for (var offset = 0;;) {
+        final page = await SupabaseConfig.client
+            .from('workout_logs')
+            .select()
+            .eq('user_id', userId)
+            .order('start_time', ascending: false)
+            .order('id')
+            .range(offset, offset + pageSize - 1);
+        if (page.isEmpty) break;
+        workouts.addAll(page.map(WorkoutLog.fromJson));
+        offset += page.length;
       }
+
+      final sets = <SetLog>[];
+      if (workouts.isNotEmpty) {
+        for (var offset = 0;;) {
+          final page = await SupabaseConfig.client
+              .from('set_logs')
+              .select('*, workout_logs!inner(user_id)')
+              .eq('workout_logs.user_id', userId)
+              .order('id')
+              .range(offset, offset + pageSize - 1);
+          if (page.isEmpty) break;
+          sets.addAll(page.map(SetLog.fromJson));
+          offset += page.length;
+        }
+      }
+      _workoutLogs = workouts;
+      _setLogs = sets;
     } catch (e) {
       debugPrint('Failed to load workouts: $e');
       _workoutLogs = [];

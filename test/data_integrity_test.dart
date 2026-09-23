@@ -31,6 +31,58 @@ void main() {
     await server.close(force: true);
   });
 
+  test('history beyond the API row cap still supplies previous workout marks',
+      () async {
+    final now = DateTime.utc(2026, 9, 23);
+    final workouts = List.generate(
+        1002,
+        (i) => {
+              'id': 'workout-$i',
+              'user_id': 'user',
+              'session_type_id': i == 1001 ? 'pull' : 'other',
+              'program_id': 'program',
+              'start_time': now.subtract(Duration(days: i)).toIso8601String(),
+              'is_completed': true,
+              'created_at': now.toIso8601String(),
+              'updated_at': now.toIso8601String(),
+            });
+    final sets = List.generate(
+        2140,
+        (i) => SetLog(
+              id: 'set-$i',
+              workoutLogId:
+                  i >= 1045 && i < 1065 ? 'workout-1001' : 'workout-0',
+              exerciseId: 'exercise',
+              setNumber: i >= 1045 && i < 1065 ? i - 1044 : i + 1,
+              weight: 60,
+              reps: 8,
+              createdAt: now,
+              updatedAt: now,
+            ).toJson());
+    handle = (request) async {
+      final params = request.uri.queryParameters;
+      final isWorkouts = request.uri.path == '/rest/v1/workout_logs';
+      expect(
+          params[isWorkouts ? 'user_id' : 'workout_logs.user_id'], 'eq.user');
+      expect(params['order'], contains('id'));
+      final rows = isWorkouts ? workouts : sets;
+      final offset = int.parse(params['offset'] ?? '0');
+      final limit = int.parse(params['limit'] ?? '1000').clamp(0, 1000);
+      request.response.headers.contentType = ContentType.json;
+      request.response
+          .write(jsonEncode(rows.skip(offset).take(limit).toList()));
+    };
+    final service = WorkoutService();
+    await service.loadWorkouts('user');
+    expect(service.workoutLogs, hasLength(1002));
+    expect(service.setLogs, hasLength(2140));
+    final suggested = service.getSuggestedSetsForExercise('pull', 'exercise');
+    expect(suggested, hasLength(20));
+    expect(suggested.first.weight, 60);
+    expect(suggested.first.reps, 8);
+    service.dispose();
+  });
+
   test('missing schema fields fail once instead of silently discarding data',
       () async {
     var calls = 0;
