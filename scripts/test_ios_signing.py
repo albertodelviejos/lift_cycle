@@ -46,6 +46,7 @@ class SigningTests(unittest.TestCase):
         self.assertEqual(configured.count('PROVISIONING_PROFILE_SPECIFIER ='), 3)
         self.assertEqual(configured.count('DEVELOPMENT_TEAM = ABCDEFGHIJ;'), 3)
         self.assertNotIn('DEVELOPMENT_TEAM = "";', configured)
+        self.assertEqual(configured.count('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;'), 3)
 
     def test_flutter_frameworks_are_built_before_swift(self):
         project = pathlib.Path('ios/Runner.xcodeproj/project.pbxproj').read_text()

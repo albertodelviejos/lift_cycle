@@ -316,6 +316,7 @@
 					"Flutter",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.flutterlab.liftcycle;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -365,6 +366,7 @@
 					"Flutter",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.flutterlab.liftcycle;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -414,6 +416,7 @@
 					"Flutter",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.flutterlab.liftcycle;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

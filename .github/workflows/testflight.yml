@@ -75,6 +75,7 @@ jobs:
         with:
           name: liftcycle-ios-${{ inputs.version }}-${{ inputs.build_number }}
           path: |
+            ios/Podfile.lock
             build/ios/ipa/*.ipa
             build/ios/archive/Runner.xcarchive/dSYMs/
           if-no-files-found: warn
