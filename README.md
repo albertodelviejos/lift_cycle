@@ -62,3 +62,11 @@ checks do not replace those checks. Build/signing/store publication run separate
 El pipeline manual de GitHub Actions genera un IPA firmado y puede subirlo a
 App Store Connect. Configuración de secretos, ejecución y requisitos:
 [docs/testflight.md](docs/testflight.md).
+
+## Alimentación
+
+Diario de kcal/macros, alimentos, recetas, menú semanal, lista de compra,
+escáner de códigos/fotos y revisión nutricional experimental. Las migraciones y
+la función de servidor se desplegaron el 23/09/2026. El análisis de fotos está activo mediante la sesión OAuth de Codex en
+`openhands`.
+Configuración, límites y verificación: [docs/nutrition.md](docs/nutrition.md).

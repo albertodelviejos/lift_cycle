@@ -1,7 +1,7 @@
 name: lift_cycle
 description: "Forge your strength journey with this smart workout tracker, designed to effortlessly guide you through cyclical programs and visualize your progress with insightful charts and last-workout suggestions."
 publish_to: "none"
-version: 1.0.0
+version: 1.1.0+17
 
 environment:
   sdk: ^3.6.0
@@ -20,6 +20,8 @@ dependencies:
   uuid: any
   health: any
   supabase_flutter: '>=1.10.0'
+  image_picker: ^1.2.3
+  mobile_scanner: ^7.4.2
 
 dev_dependencies:
   flutter_test:

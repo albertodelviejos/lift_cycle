@@ -8,6 +8,7 @@ import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/services/nutrition_service.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
 import 'package:lift_cycle/auth/supabase_auth_manager.dart';
 
@@ -29,6 +30,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ProgramService()),
         ChangeNotifierProvider(create: (_) => WorkoutService()),
         ChangeNotifierProvider(create: (_) => BodyMetricsService()),
+        ChangeNotifierProvider(create: (_) => NutritionService()),
         Provider(create: (context) => SupabaseAuthManager(context.read<UserService>())),
       ],
       child: const AppInitializer(),
@@ -64,6 +66,7 @@ class _AppInitializerState extends State<AppInitializer> {
         context.read<ProgramService>().clear();
         context.read<WorkoutService>().clear();
         context.read<BodyMetricsService>().clear();
+        context.read<NutritionService>().clear();
       } else {
         await _loadAllForUser(userId);
       }

@@ -51,7 +51,7 @@ class HomeScreen extends StatelessWidget {
                 ])),
                 IconButton.filledTonal(
                   tooltip: 'Profile and settings',
-                  onPressed: () => context.go('/settings'),
+                  onPressed: () => context.push('/settings'),
                   icon: const Icon(Icons.tune_rounded),
                 ),
               ]),

@@ -1,0 +1,25 @@
+[Unit]
+Description=Lift Cycle nutrition via Codex OAuth
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/lift-cycle-nutrition/server.py
+EnvironmentFile=/etc/lift-cycle-nutrition.env
+WorkingDirectory=/opt/lift-cycle-nutrition
+Restart=on-failure
+RestartSec=5
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/root/.codex
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+MemoryMax=1G
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

@@ -22,6 +22,7 @@ import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/services/nutrition_service.dart';
 import 'package:lift_cycle/theme.dart';
 
 class _User extends UserService {
@@ -33,6 +34,11 @@ class _User extends UserService {
         createdAt: DateTime(2026),
         updatedAt: DateTime(2026),
       );
+}
+
+class _Nutrition extends NutritionService {
+  @override
+  Future<void> loadDay(String userId, DateTime date) async {}
 }
 
 void main() {
@@ -123,6 +129,7 @@ void main() {
                 ChangeNotifierProvider.value(value: workouts),
                 ChangeNotifierProvider(create: (_) => ExerciseService()),
                 ChangeNotifierProvider(create: (_) => BodyMetricsService()),
+                ChangeNotifierProvider<NutritionService>(create: (_) => _Nutrition()),
               ],
               child: MaterialApp(
                 theme: dark ? darkTheme : lightTheme,
@@ -137,6 +144,9 @@ void main() {
               )));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          if (width == 390 && tab == 4) {
+            await capture(tester, dark ? 'nutrition-dark' : 'nutrition-light');
+          }
           if (width == 390 && tab == 0) {
             await capture(tester, dark ? 'home-dark' : 'home-light');
           }

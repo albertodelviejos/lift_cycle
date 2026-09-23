@@ -47,6 +47,10 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Photograph meals and scan food barcodes to log your nutrition.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select a meal or nutrition label photo to review its nutrients.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>This app needs access to read your weight and body fat percentage from Health to track your progress alongside your workouts.</string>
 	<key>NSHealthUpdateUsageDescription</key>

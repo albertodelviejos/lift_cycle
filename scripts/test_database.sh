@@ -7,10 +7,10 @@ image="public.ecr.aws/supabase/postgres:17.6.1.167"
 docker run -d --name "$container" -e POSTGRES_PASSWORD=local-test "$image" postgres -c config_file=/etc/postgresql/postgresql.conf >/dev/null
 trap 'docker rm -f "$container" >/dev/null' EXIT
 for attempt in {1..30}; do
-  if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+  if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then break; fi
   sleep 1
 done
-psql_local() { docker exec -i "$container" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 "$@"; }
+psql_local() { docker exec -i "$container" psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 "$@"; }
 psql_local <<'SQL'
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE TABLE IF NOT EXISTS auth.users (id UUID PRIMARY KEY, email TEXT);
@@ -23,3 +23,8 @@ for migration in lib/supabase/migrations/*.sql; do psql_local < "$migration"; do
 # Reapplying must also be safe.
 psql_local < lib/supabase/migrations/20260923_120000_data_integrity.sql
 psql_local < test/database_integrity.sql
+
+psql_local < lib/supabase/migrations/20260923_150000_nutrition.sql
+psql_local < test/nutrition_integrity.sql
+
+psql_local < test/meal_planning_integrity.sql

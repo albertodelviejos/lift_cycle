@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:lift_cycle/models/set_log.dart';
 import 'package:lift_cycle/services/workout_service.dart';
+import 'package:lift_cycle/services/nutrition_service.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
 
 void main() {
@@ -164,6 +165,60 @@ void main() {
     await service.completeWorkout('workout', sets: [set], useKg: true);
     expect(rpcCalls, 2);
     expect(service.setLogs.map((s) => s.id), ['set']);
+    service.dispose();
+  });
+  test('nutrition paginates foods and ignores responses after logout',
+      () async {
+    final foods = List.generate(
+        501,
+        (i) => {
+              'id': 'food-$i',
+              'name': 'Food $i',
+              'unit': 'g',
+              'base_quantity': 100,
+              'calories': 100,
+              'protein': 10,
+              'carbs': 10,
+              'fat': 2,
+            });
+    handle = (request) async {
+      final query = request.uri.queryParameters;
+      expect(query['user_id'], 'eq.user');
+      request.response.headers.contentType = ContentType.json;
+      final table = request.uri.path.split('/').last;
+      if (table == 'nutrition_foods') {
+        final offset = int.parse(query['offset'] ?? '0');
+        request.response
+            .write(jsonEncode(foods.skip(offset).take(500).toList()));
+      } else if (table == 'nutrition_goals') {
+        expect(query['date'], 'lte.2026-09-23');
+        request.response.write(jsonEncode([
+          {
+            'date': '2026-09-20',
+            'calories': 2200,
+            'protein': 150,
+            'carbs': 250,
+            'fat': 60
+          }
+        ]));
+      } else if (table == 'nutrition_days') {
+        request.response.write('[{"is_complete":true}]');
+      } else {
+        expect(query['date'], 'eq.2026-09-23');
+        request.response.write('[]');
+      }
+    };
+    final service = NutritionService();
+    await service.loadDay('user', DateTime(2026, 9, 23));
+    expect(service.foods.length, 501);
+    expect(service.goal!.nutrients.calories, 2200);
+    expect(service.isComplete, isTrue);
+    final pending = service.loadDay('user', DateTime(2026, 9, 23));
+    service.clear();
+    await pending;
+    expect(service.foods, isEmpty);
+    expect(service.goal, isNull);
+    expect(service.isComplete, isFalse);
     service.dispose();
   });
 }

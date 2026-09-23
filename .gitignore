@@ -57,3 +57,6 @@ app.*.map.json
 *.p8
 *.mobileprovision
 *.keychain-db
+
+# Local Supabase CLI state
+supabase/.temp/

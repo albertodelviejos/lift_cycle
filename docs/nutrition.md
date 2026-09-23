@@ -1,0 +1,168 @@
+# Alimentación
+
+## Implementado
+
+- Pestaña Food → Alimentación. Ajustes sigue accesible desde Inicio.
+- Diario por fecha local, comidas, cantidades, kcal/P/C/G, objetivos con vigencia,
+  edición, copia a otra fecha y alimentos reutilizables. Se puede guardar una
+  comida registrada como alimento. Comas decimales admitidas.
+- Menú semanal (icono calendario), recetas por ingredientes/raciones y peso final
+  cocinado opcional. Registrar una comida planificada permite ajustar la ración;
+  planificar no suma ingesta. El ID del plan evita duplicar su registro. Se puede
+  editar la planificación y copiar el menú a otra semana sin duplicarlo al reintentar.
+- Lista de compra calculada para la semana, suma por nombre y unidad, marcado
+  persistente y artículos manuales. Cambiar una cantidad vuelve a dejarla pendiente.
+- Catálogo Open Food Facts por nombre/marca y cámara para códigos de barras, con
+  entrada manual alternativa. Solo se importan productos con los cuatro valores
+  nutricionales. El usuario revisa etiqueta, unidad y valores antes de guardar.
+- Fotos de platos o etiquetas desde cámara/galería. Ingredientes editables,
+  eliminación y adición manual antes de confirmar. Registro de todos los ingredientes
+  en una única transacción, con IDs estables en reintentos y origen IA conservado.
+- Evolución de peso y revisión de objetivos experimental y voluntaria. El motor
+  requiere 21 días consecutivos completos, 10 pesajes que cubran al menos 19 días,
+  y un objetivo manual inicial. Pausa ante datos insuficientes, ingestas extremas,
+  cambios bruscos o ruido excesivo. No usa las kcal del entrenamiento/reloj.
+- Privacidad por usuario mediante RLS, borrado en cascada al eliminar la cuenta,
+  snapshots de nutrientes para preservar el histórico y paginación de históricos.
+
+## Estado del servidor y configuración
+
+Desplegado el 23 de septiembre de 2026 en `nfksfgmglsnvdjvllrdc` (lift_cycle).
+Las cuatro migraciones siguientes se aplicaron en una única transacción y quedaron
+registradas en `supabase_migrations.schema_migrations` con las versiones
+`20260923150000`, `20260923160000`, `20260923170000` y `20260923180000`.
+Las RPC previas `complete_workout` y `change_weight_units` ya estaban presentes.
+
+Se verificaron las 10 tablas de alimentación con RLS habilitado. La función
+`nutrition-assistant` está ACTIVE, versión 3, con verificación JWT habilitada:
+OPTIONS devuelve 200 y POST sin credenciales devuelve 401. La versión inicial utilizaba una clave API. Ahora existe un puente OAuth
+instalado en `openhands`; véase la sección siguiente para su estado y operación.
+
+Migraciones aplicadas:
+
+1. `20260923_150000_nutrition.sql`
+2. `20260923_160000_meal_planning.sql`
+3. `20260923_170000_nutrition_capture.sql`
+4. `20260923_180000_nutrition_reviews.sql`
+
+Para volver a desplegar `supabase/functions/nutrition-assistant/index.ts` en el mismo
+proyecto Supabase desde una sesión autenticada de Supabase CLI:
+
+```sh
+supabase functions deploy nutrition-assistant --project-ref nfksfgmglsnvdjvllrdc
+```
+
+Alternativa de pago por uso (actualmente se usa OAuth): configurar
+`OPENAI_API_KEY` como secreto de Edge Functions mediante el panel de
+Supabase o un fichero local excluido de Git. Nunca incluirla en Flutter ni en el
+repositorio. El modelo predeterminado es `gpt-4.1-mini`; puede cambiarse con el
+secreto `NUTRITION_VISION_MODEL` a un modelo compatible con imágenes y Structured
+Outputs. La función valida el JWT en Auth, limita tamaño/formato, valida la salida
+numérica y permite hasta 20 intentos de análisis por usuario/día UTC. Los intentos
+fallidos tras reservar cuota también cuentan. Ajustar este límite y el presupuesto
+del proveedor según uso real. El catálogo no requiere clave de OpenAI.
+
+En modo API las fotos se envían a OpenAI con `store:false`. En modo OAuth se
+procesan mediante Codex CLI con sesiones efímeras y archivos temporales que se
+borran al terminar. No se suben a Storage ni se guardan con el diario. Se muestra el envío en la interfaz. Esto no constituye una promesa
+sobre retención operativa del proveedor.
+
+Nuevas dependencias directas: `image_picker` y `mobile_scanner`. Los permisos de
+cámara/fototeca están declarados. Ejecutar `flutter pub get` y `pod install` en la
+máquina de release para actualizar los pods antes de la compilación iOS. El
+Podfile.lock existente no se ha regenerado en Linux.
+
+## Puente OAuth en openhands
+
+El servicio `lift-cycle-nutrition.service` está instalado y habilitado en
+`openhands` (192.168.1.210). Ejecuta `/opt/lift-cycle-nutrition/server.py`, basado
+únicamente en la biblioteca estándar de Python, y escucha en `127.0.0.1:8787`.
+Tailscale Funnel publica HTTPS en `https://openhands.taild59cf9.ts.net`.
+
+Supabase tiene `NUTRITION_BRIDGE_URL` (incluye `/v1/responses`) y
+`NUTRITION_BRIDGE_TOKEN`. El segundo es un secreto aleatorio independiente del
+OAuth, guardado también en `/etc/lift-cycle-nutrition.env` con permisos 0600.
+El token OAuth nunca se envía a Supabase ni a Flutter. La función conserva la
+validación de usuario, la cuota diaria y la validación numérica del resultado.
+Cuando se configura el puente, un fallo no deriva a la API de pago.
+
+Codex CLI 0.156.1 reutiliza el inicio de sesión ChatGPT de root en esta máquina.
+El servicio comparte esa sesión y depende de que siga vigente; cerrar sesión en
+Codex afecta al escáner. No se copia `auth.json`. El modelo lo selecciona Codex
+por defecto: `NUTRITION_VISION_MODEL` solo aplica al modo API.
+Se omiten configuración personal y reglas; se desactivan shell, navegación,
+apps, plugins, hooks, subagentes e imágenes generadas; sandbox de solo lectura.
+El proceso no recibe el secreto del puente. Una foto a la vez, máximo 5 MB,
+timeout de 50 segundos, sin cola. Al estar ocupado, la app recibe un error y
+puede reintentar. Consumo sujeto a los límites de la cuenta ChatGPT.
+
+Operación (no mostrar el fichero de secretos en logs o chat):
+
+```sh
+systemctl status lift-cycle-nutrition
+systemctl restart lift-cycle-nutrition
+tailscale funnel status
+# Actualizar el worker desde el repositorio:
+install -m 644 scripts/nutrition_bridge/server.py /opt/lift-cycle-nutrition/server.py
+systemctl restart lift-cycle-nutrition
+# Pruebas sin consumir la suscripción:
+python3 -m unittest discover -s scripts/nutrition_bridge -v
+npx --yes deno test --allow-env supabase/functions/nutrition-assistant/index_test.ts
+```
+
+Verificación local real: etiqueta sintética de yogur por 100 g, 63 kcal,
+3.8 g de proteína, 4.7 g de carbohidratos y 3.5 g de grasa; lectura correcta
+mediante OAuth en unos 8 segundos. Tests: autenticación del puente, tamaños,
+concurrencia, aislamiento de la invocación, borrado temporal y validación Edge.
+Verificación externa completada: función desplegada ACTIVE versión 3, usuario
+temporal autenticado → Supabase → HTTPS Funnel → Codex OAuth → valores correctos
+de la etiqueta, en 9.9 segundos. POST público sin secreto devuelve 401. Los
+usuarios temporales se eliminaron tras las pruebas. Hubo errores de conexión
+durante la propagación inicial del DNS, ya resueltos. Falta probar una foto real
+de un plato desde un dispositivo; esta etiqueta no valida la precisión de
+estimaciones de cantidades o ingredientes.
+
+Fuentes: [Codex en automatización](https://learn.chatgpt.com/docs/non-interactive-mode),
+[configuración](https://learn.chatgpt.com/docs/config-file/config-reference),
+[Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel).
+
+## Alcance del ajuste experimental
+
+Es un estimador propio, no el algoritmo de MacroFactor ni un modelo clínicamente
+validado. Usa una regresión lineal de peso en 21 días y la aproximación de 7700
+kcal/kg para balance energético. Líquidos, glucógeno y composición corporal pueden
+sesgarlo. Mantiene proteína y grasa, ajusta carbohidratos y limita cada propuesta
+a ±150 kcal, con guardas de producto de 1500–5000 kcal (no rangos individualizados).
+El ritmo se limita al menor entre lo elegido, 0.5% del peso semanal y distancia
+al objetivo. Se requiere aceptación explícita; no cambia metas en segundo plano.
+Solo se acepta una revisión cada siete días, con transacción e idempotencia.
+El usuario puede mantener objetivos manuales. Requiere evaluación longitudinal
+antes de considerarlo calibrado o equivalente a una herramienta comercial.
+
+## Comprobaciones
+
+```sh
+make check
+scripts/test_database.sh
+npx --yes deno test --allow-env supabase/functions/nutrition-assistant/index_test.ts
+```
+
+Los tests cubren raciones, snapshots, unidades, productos incompletos, validación,
+reintentos, paginación, respuestas obsoletas tras cerrar sesión, interacción
+plan→registro, RLS entre usuarios, cuotas, revisiones y borrado de cuenta. Las
+pruebas de Edge Functions simulan los proveedores y nunca gastan saldo.
+
+Antes del release, comprobar en dispositivos iOS/Android: permisos denegados,
+cámara, galería, lectura de códigos, foto real tras configurar la clave, vuelta
+tras llevar la app a segundo plano, carga de foto tras una interrupción Android,
+falta de red al guardar, y acceso a Ajustes. Validar con etiquetas conocidas
+valores por 100 g/100 ml y porciones; los datos de Open Food Facts son comunitarios.
+
+## Referencias
+
+- [Visión en OpenAI](https://developers.openai.com/api/docs/guides/images-vision).
+- [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+- [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini).
+- [API de Open Food Facts, condiciones y límites](https://openfoodfacts.github.io/openfoodfacts-server/api/).
+- [MacroFactor: registro parcial](https://help.macrofactorapp.com/en/articles/241-what-is-partial-logging).
+- [NIDDK: modelo dinámico de cambio de peso](https://www.niddk.nih.gov/-/media/Files/BWP/Hall_Lancet_Web_Appendix.pdf).

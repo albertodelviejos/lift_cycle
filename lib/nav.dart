@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lift_cycle/screens/main_navigation.dart';
+import 'package:lift_cycle/screens/settings_screen.dart';
 import 'package:lift_cycle/screens/workout_session_screen.dart';
 import 'package:lift_cycle/screens/history_screen.dart';
 import 'package:lift_cycle/screens/login_screen.dart';
@@ -11,7 +12,8 @@ import 'package:lift_cycle/supabase/supabase_config.dart';
 
 class GoRouterAuthRefresh extends ChangeNotifier {
   GoRouterAuthRefresh() {
-    _sub = SupabaseConfig.auth.onAuthStateChange.listen((_) => notifyListeners());
+    _sub =
+        SupabaseConfig.auth.onAuthStateChange.listen((_) => notifyListeners());
   }
 
   late final StreamSubscription<dynamic> _sub;
@@ -31,7 +33,8 @@ class AppRouter {
     refreshListenable: _authRefresh,
     redirect: (context, state) {
       final isLoggedIn = SupabaseConfig.auth.currentSession != null;
-      final isGoingToAuth = state.matchedLocation == AppRoutes.login || state.matchedLocation == AppRoutes.register;
+      final isGoingToAuth = state.matchedLocation == AppRoutes.login ||
+          state.matchedLocation == AppRoutes.register;
       if (!isLoggedIn && !isGoingToAuth) return AppRoutes.login;
       if (isLoggedIn && isGoingToAuth) return AppRoutes.home;
       return null;
@@ -50,17 +53,20 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.home,
         name: 'home',
-        pageBuilder: (context, state) => const NoTransitionPage(child: MainNavigation(initialIndex: 0)),
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: MainNavigation(initialIndex: 0)),
       ),
       GoRoute(
         path: AppRoutes.programs,
         name: 'programs',
-        pageBuilder: (context, state) => const NoTransitionPage(child: MainNavigation(initialIndex: 1)),
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: MainNavigation(initialIndex: 1)),
       ),
       GoRoute(
         path: AppRoutes.history,
         name: 'history',
-        pageBuilder: (context, state) => const NoTransitionPage(child: MainNavigation(initialIndex: 2)),
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: MainNavigation(initialIndex: 2)),
         routes: [
           GoRoute(
             path: ':workoutId',
@@ -75,12 +81,19 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.progress,
         name: 'progress',
-        pageBuilder: (context, state) => const NoTransitionPage(child: MainNavigation(initialIndex: 3)),
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: MainNavigation(initialIndex: 3)),
+      ),
+      GoRoute(
+        path: AppRoutes.nutrition,
+        name: 'nutrition',
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: MainNavigation(initialIndex: 4)),
       ),
       GoRoute(
         path: AppRoutes.settings,
         name: 'settings',
-        pageBuilder: (context, state) => const NoTransitionPage(child: MainNavigation(initialIndex: 4)),
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '${AppRoutes.workout}/:sessionTypeId',
@@ -107,6 +120,7 @@ class AppRoutes {
   static const String history = '/history';
   static const String progress = '/progress';
   static const String settings = '/settings';
+  static const String nutrition = '/nutrition';
   static const String workout = '/workout';
   static const String exercises = '/exercises';
 }

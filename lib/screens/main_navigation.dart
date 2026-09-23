@@ -6,7 +6,7 @@ import 'package:lift_cycle/screens/home_screen.dart';
 import 'package:lift_cycle/screens/programs_screen.dart';
 import 'package:lift_cycle/screens/history_screen.dart';
 import 'package:lift_cycle/screens/progress_screen.dart';
-import 'package:lift_cycle/screens/settings_screen.dart';
+import 'package:lift_cycle/screens/nutrition_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   final int initialIndex;
@@ -39,7 +39,7 @@ class _MainNavigationState extends State<MainNavigation> {
     ProgramsScreen(),
     HistoryScreen(),
     ProgressScreen(),
-    SettingsScreen(),
+    SizedBox.shrink(),
   ];
 
   void _onTap(int index) {
@@ -60,7 +60,7 @@ class _MainNavigationState extends State<MainNavigation> {
         context.go('/progress');
         break;
       case 4:
-        context.go('/settings');
+        context.go('/nutrition');
         break;
     }
   }
@@ -69,7 +69,13 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Entrance(
-          child: IndexedStack(index: _currentIndex, children: _screens)),
+          child: IndexedStack(index: _currentIndex, children: [
+        ..._screens.take(4),
+        if (_currentIndex == 4)
+          const NutritionScreen()
+        else
+          const SizedBox.shrink(),
+      ])),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
             border: Border(
@@ -89,7 +95,7 @@ class _MainNavigationState extends State<MainNavigation> {
             NavigationDestination(
                 icon: Icon(Icons.insights_rounded), label: 'Progress'),
             NavigationDestination(
-                icon: Icon(Icons.tune_rounded), label: 'Settings'),
+                icon: Icon(Icons.restaurant_menu), label: 'Food'),
           ],
         ),
       ),
