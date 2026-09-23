@@ -1,3 +1,4 @@
+import { dietChat } from "./diet.ts";
 // No image persistence: authenticated proxy for catalog lookup and photo analysis.
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -93,6 +94,13 @@ export async function handler(request: Request): Promise<Response> {
       body = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
       return json({ error: "Solicitud inválida" }, 400);
+    }
+    if (!body || typeof body !== "object") {
+      return json({ error: "Solicitud inválida" }, 400);
+    }
+    if (body.mode === "diet_chat") {
+      const result = await dietChat(body, authorization, url, anon);
+      return json(result.body, result.status);
     }
     if (body.mode === "search" || body.mode === "barcode") {
       const query = typeof body.query === "string" ? body.query.trim() : "";

@@ -1,3 +1,4 @@
+import 'package:lift_cycle/screens/diet_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -305,6 +306,21 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
         child: Scaffold(
           appBar: AppBar(
               title: const Text('Organizar comidas'),
+              actions: [
+                IconButton(
+                    tooltip: 'Crear y ajustar dieta',
+                    icon: const Icon(Icons.auto_awesome),
+                    onPressed: disabled
+                        ? null
+                        : () async {
+                            await Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        DietScreen(week: _service.week)));
+                            if (mounted) await _load();
+                          })
+              ],
               bottom: const TabBar(isScrollable: true, tabs: [
                 Tab(text: 'Menú semanal'),
                 Tab(text: 'Recetas'),

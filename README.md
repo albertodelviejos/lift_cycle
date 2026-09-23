@@ -70,3 +70,7 @@ escáner de códigos/fotos y revisión nutricional experimental. Las migraciones
 la función de servidor se desplegaron el 23/09/2026. El análisis de fotos está activo mediante la sesión OAuth de Codex en
 `openhands`.
 Configuración, límites y verificación: [docs/nutrition.md](docs/nutrition.md).
+
+Creador de dieta con formulario inicial y chat: propone menús y cambios de platos
+o raciones, muestra una vista previa y actualiza menú, recetas y compra al aceptar.
+Mantiene el diario y detecta conflictos con ediciones manuales.

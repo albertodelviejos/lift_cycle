@@ -1,3 +1,4 @@
+import 'package:lift_cycle/screens/diet_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -114,13 +115,28 @@ class _NutritionScreenState extends State<NutritionScreen> {
               title: const Text('Alimentación'),
               actions: [
                 IconButton(
+                    tooltip: 'Crear y ajustar dieta',
+                    icon: const Icon(Icons.auto_awesome),
+                    onPressed: disabled
+                        ? null
+                        : () async {
+                            await Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                    builder: (_) => DietScreen(week: _date)));
+                            if (mounted) await _load();
+                          }),
+                IconButton(
                     tooltip: 'Menú, recetas y compra',
                     onPressed: disabled
                         ? null
-                        : () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                                builder: (_) => const MealPlanScreen())),
+                        : () async {
+                            await Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const MealPlanScreen()));
+                            if (mounted) await _load();
+                          },
                     icon: const Icon(Icons.calendar_month))
               ],
               bottom: const TabBar(

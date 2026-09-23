@@ -31,6 +31,19 @@ class BridgeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             server.analyze(body)
 
+    def test_text_chat_includes_context_without_image(self):
+        def run(command, **kwargs):
+            self.assertNotIn('--image', command)
+            self.assertIn('allergies: nuts', kwargs['input'])
+            self.assertEqual(kwargs['timeout'], 110)
+            Path(command[command.index('--output-last-message') + 1]).write_text(
+                '{"reply":"Propuesta","recipes":[],"changes":[],"goal":null}')
+        body = {'instructions':'Plan meals', 'input':[{'content':[
+            {'type':'input_text','text':'allergies: nuts'}]}],
+            'text':{'format':{'schema':{'type':'object'}}}}
+        with patch.object(server.subprocess, 'run', side_effect=run):
+            self.assertEqual(server.analyze(body)['status'], 'completed')
+
     def test_http_auth_limit_and_busy(self):
         http = server.ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
         threading.Thread(target=http.serve_forever, daemon=True).start()

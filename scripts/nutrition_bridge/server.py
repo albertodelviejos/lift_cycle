@@ -21,21 +21,34 @@ DISABLED = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks',
 
 def analyze(body):
     content = body['input'][0]['content']
-    image = next(c['image_url'] for c in content if c['type'] == 'input_image')
-    match = re.fullmatch(r'data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)', image)
-    if not match:
-        raise ValueError('invalid image')
-    data = base64.b64decode(match[2], validate=True)
-    if not data or len(data) > 5_000_000:
-        raise ValueError('invalid size')
+    images = [c['image_url'] for c in content if c['type'] == 'input_image']
+    texts = [c['text'] for c in content if c['type'] == 'input_text']
+    data = None
+    extension = None
+    if images:
+        if len(images) != 1:
+            raise ValueError('one image required')
+        match = re.fullmatch(r'data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)', images[0])
+        if not match:
+            raise ValueError('invalid image')
+        data = base64.b64decode(match[2], validate=True)
+        extension = match[1]
+        if not data or len(data) > 5_000_000:
+            raise ValueError('invalid size')
+    elif not texts:
+        raise ValueError('missing input')
     prompt = body['instructions']
     schema = body['text']['format']['schema']
-    if not isinstance(prompt, str) or len(prompt) > 10000 or not isinstance(schema, dict):
+    if not isinstance(prompt, str) or not all(isinstance(t, str) for t in texts) or not isinstance(schema, dict):
         raise ValueError('invalid request')
+    prompt += '\nContext and user request:\n' + '\n'.join(texts)
+    if len(prompt) > 180000:
+        raise ValueError('invalid request size')
     with tempfile.TemporaryDirectory(prefix='nutrition-') as folder:
         root = Path(folder)
-        photo = root / ('photo.' + match[1])
-        photo.write_bytes(data)
+        photo = root / ('photo.' + extension) if data else None
+        if photo:
+            photo.write_bytes(data)
         (root / 'schema.json').write_text(json.dumps(schema))
         output = root / 'result.json'
         command = [os.environ.get('CODEX_BIN', '/root/.local/bin/codex'), 'exec',
@@ -44,9 +57,13 @@ def analyze(body):
                    '-c', 'approval_policy="never"', '-c', 'web_search="disabled"',
                    '-c', 'model_reasoning_effort="low"',
                    '-c', 'project_doc_max_bytes=0',
-                   '--cd', folder, '--image', str(photo),
+                   '--cd', folder,
                    '--output-schema', str(root / 'schema.json'),
                    '--output-last-message', str(output)]
+        if photo:
+            command += ['--image', str(photo)]
+        else:
+            command += ['--model', 'gpt-6-luna']
         for feature in DISABLED:
             command += ['--disable', feature]
         command += ['-']
@@ -55,9 +72,9 @@ def analyze(body):
                if k in ('HOME', 'PATH', 'LANG', 'TMPDIR')}
         subprocess.run(command, input=prompt, text=True, env=env,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=50, check=True)
+                       timeout=50 if photo else 110, check=True)
         result = json.loads(output.read_text())
-        if not isinstance(result, dict) or not isinstance(result.get('items'), list):
+        if not isinstance(result, dict) or (photo and not isinstance(result.get('items'), list)) or (not photo and not isinstance(result.get('reply'), str)):
             raise ValueError('invalid result')
         return {'status': 'completed', 'output': [{'content': [
             {'type': 'output_text', 'text': json.dumps(result)}]}]}

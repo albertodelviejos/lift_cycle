@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'App version (e.g. 1.1.0)'
+        description: 'App version (e.g. 1.2.0)'
         required: true
-        default: '1.1.0'
+        default: '1.2.0'
         type: string
       build_number:
         description: 'Unused build number, higher than the last upload (e.g. 2)'
@@ -41,6 +41,8 @@ jobs:
           cache: true
       - run: make check
       - run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - run: python3 -m unittest discover -s scripts/nutrition_bridge -v
+      - run: npx --yes deno test --allow-env supabase/functions/nutrition-assistant
       - run: scripts/test_database.sh
 
   testflight:

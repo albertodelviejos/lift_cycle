@@ -35,3 +35,5 @@ psql_local < lib/supabase/migrations/20260923_150000_nutrition.sql
 psql_local < test/nutrition_integrity.sql
 
 psql_local < test/meal_planning_integrity.sql
+
+psql_local < test/diet_integrity.sql

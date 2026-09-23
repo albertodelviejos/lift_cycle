@@ -88,8 +88,9 @@ Cuando se configura el puente, un fallo no deriva a la API de pago.
 
 Codex CLI 0.156.1 reutiliza el inicio de sesión ChatGPT de root en esta máquina.
 El servicio comparte esa sesión y depende de que siga vigente; cerrar sesión en
-Codex afecta al escáner. No se copia `auth.json`. El modelo lo selecciona Codex
-por defecto: `NUTRITION_VISION_MODEL` solo aplica al modo API.
+Codex afecta al escáner. No se copia `auth.json`. Para fotos el modelo lo selecciona Codex por defecto; el creador usa
+`gpt-6-luna` con razonamiento bajo para limitar la latencia.
+`NUTRITION_VISION_MODEL` solo aplica al modo API.
 Se omiten configuración personal y reglas; se desactivan shell, navegación,
 apps, plugins, hooks, subagentes e imágenes generadas; sandbox de solo lectura.
 El proceso no recibe el secreto del puente. Una foto a la vez, máximo 5 MB,
@@ -166,3 +167,62 @@ valores por 100 g/100 ml y porciones; los datos de Open Food Facts son comunitar
 - [API de Open Food Facts, condiciones y límites](https://openfoodfacts.github.io/openfoodfacts-server/api/).
 - [MacroFactor: registro parcial](https://help.macrofactorapp.com/en/articles/241-what-is-partial-logging).
 - [NIDDK: modelo dinámico de cambio de peso](https://www.niddk.nih.gov/-/media/Files/BWP/Hall_Lancet_Web_Appendix.pdf).
+
+## Creador de dieta y chat
+
+Acceso desde el icono de asistente de Alimentación o del menú semanal. La primera
+visita abre un formulario: objetivo, alergias/intolerancias, alimentos preferidos
+y excluidos, comidas/horarios, presupuesto, tiempo/equipamiento, otras necesidades
+y objetivo energético opcional. Los dos primeros campos son obligatorios; escribir
+«ninguna» cuando corresponda. Las preferencias se conservan entre semanas y se
+pueden editar. El chat usa esas preferencias, los objetivos guardados y el menú
+real de la semana. Los mensajes posteriores permiten cambiar platos, raciones,
+días o el objetivo solicitado. Cambiar las preferencias persistentes se hace en
+«Editar mis necesidades»; las peticiones del chat se conservan en su conversación
+semanal (últimos 40 mensajes), no se convierten silenciosamente en preferencias
+para todas las semanas.
+
+Cada respuesta puede incluir una propuesta revisable con recetas, ingredientes,
+cantidades, totales diarios y un objetivo opcional. Una propuesta pendiente puede
+refinarse conversando antes de aceptarla. «Aplicar al menú» sustituye solo los
+huecos día/comida mostrados, guarda las recetas y actualiza la compra calculada.
+El diario no se modifica. Un objetivo nuevo solo se propone por petición explícita
+o al crear una dieta inicial con kcal explícitas; se aplica desde hoy o desde el
+inicio de la semana elegida si es futura, conservando objetivos anteriores.
+
+Migración `20260923_190000_diet_chat.sql`, aplicada y registrada en producción
+como `20260923190000`: preferencias privadas, conversaciones
+por usuario/semana, propuestas, versión y RPC de lectura/aceptación. La aceptación
+es atómica e idempotente. Una huella del menú, objetivos y preferencias impide
+sobrescribir cambios manuales hechos después de generar la propuesta. Los mensajes
+usan IDs de petición estables ante errores de red. Solo el usuario autenticado
+puede acceder a sus datos; se eliminan en cascada al borrar su cuenta.
+
+El modo `diet_chat` de la función usa el mismo puente OAuth, ahora también con
+entrada de texto. No da herramientas al modelo ni permite que aplique cambios por
+su cuenta. Reutiliza el límite de **20 peticiones diarias combinado entre fotos y
+chat**; los fallos tras reservar cuota cuentan. Máximo 21 recetas, 28 cambios de
+comida por propuesta y 3000 caracteres por petición. El puente sigue atendiendo
+una solicitud a la vez: fotos con timeout de 50 s y chat de 110 s. La función espera
+hasta 120 s al proveedor y el cliente hasta 145 s. Las respuestas estructuradas se
+validan tanto en la función como en PostgreSQL. La coherencia y exactitud
+nutricionales estimadas requieren revisión; la validación no certifica alergias,
+porciones ni una dieta clínica personalizada.
+
+Pruebas adicionales: `test/diet_test.dart`, `test/diet_integrity.sql`,
+`supabase/functions/nutrition-assistant/diet_test.ts` y el modo texto del puente.
+Cubren formulario obligatorio, vista previa sin escritura, cambio de un hueco,
+escalado de raciones, idempotencia, conflicto con edición manual, RLS y conservación
+del diario. El pipeline TestFlight ejecuta también los tests del puente y Edge.
+
+Para días completos, el servidor calcula las kcal a partir de los ingredientes y
+ajusta las raciones al objetivo conocido. Nunca escala un reemplazo parcial como
+si fuera una dieta de todo el día. Los macros se calculan a partir de esas raciones;
+no se garantiza que coincidan exactamente con cada objetivo de macronutriente.
+
+Prueba real del 23/09/2026 con una cuenta temporal (eliminada al terminar):
+creación de 21 comidas/7 días y 8 recetas en 44 s; los totales calculados quedaron
+entre 2199 y 2200 kcal por día para un objetivo de 2200. Una segunda petición cambió
+solo la cena del lunes en 11.5 s, sin alterar las otras 20 comidas ni el diario.
+Se comprobó que antes de aceptar no existían planes, que aceptar dos veces no
+duplicaba nada y que la propuesta se recuperaba de la conversación persistida.
