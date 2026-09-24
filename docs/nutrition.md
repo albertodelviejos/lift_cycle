@@ -358,3 +358,9 @@ preparación persistida al aceptar; cambio de una cena en 10.6 s sin modificar l
 otras comidas ni el objetivo de 2230 kcal. La primera prueba de texto más extenso
 agotó el timeout; el formato final solicita JSON compacto e instrucciones de hasta
 350 caracteres por receta. La cuenta temporal se eliminó al terminar.
+
+Cliente **1.4.0 (20)** enviado a TestFlight el 24/09/2026, commit `da60e5d`.
+[Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/35967159781)
+con `UPLOAD SUCCEEDED` confirmado por Apple. El ajuste posterior de brevedad del
+servidor está en `536d455` y ya está desplegado. Pendiente el procesamiento de Apple.
+Persiste el aviso no bloqueante sobre subir el mínimo iOS 14 a iOS 15 en 2027.
