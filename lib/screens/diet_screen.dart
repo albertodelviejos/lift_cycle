@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:lift_cycle/services/user_service.dart';
+import 'package:lift_cycle/services/body_metrics_service.dart';
+import 'package:lift_cycle/services/nutrition_target_service.dart';
 import 'package:lift_cycle/screens/nutrition_target_screen.dart';
 import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/services/diet_service.dart';
@@ -25,6 +29,21 @@ class _DietScreenState extends State<DietScreen> {
     super.initState();
     _service.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (widget.service == null) {
+        final user = context.read<UserService>().currentUser;
+        if (user != null) {
+          try {
+            await NutritionTargetService.refresh(
+                user, context.read<BodyMetricsService>());
+          } catch (_) {
+            if (mounted)
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text(
+                      'No se pudo revisar el objetivo. Se conserva el anterior.')));
+          }
+        }
+      }
       if (!mounted) return;
       await _service.load();
       if (mounted &&
@@ -285,6 +304,38 @@ class _DietScreenState extends State<DietScreen> {
                             if (_service.currentGoal != null)
                               Text(
                                   'Objetivo actual: ${_macros(_service.currentGoal!)}'),
+                            if (_service.coaching['automatic'] == true) ...[
+                              const SizedBox(height: 12),
+                              Text('Adaptación según tu evolución',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                              Text(_service.coaching['calculation']
+                                          ?['source'] ==
+                                      'intake_trend'
+                                  ? 'Objetivo basado en tu tendencia de peso e ingesta registrada.'
+                                  : 'Estimación inicial con Apple Health o tu perfil. Para aprender de tu evolución: 21 días completos de ingesta y 10 pesajes repartidos en al menos 19 días.'),
+                              if (_service.coaching['calculation']
+                                  ?['observed_weekly_rate_kg'] is num)
+                                Text(
+                                    'Ritmo observado: ${(_service.coaching['calculation']['observed_weekly_rate_kg'] as num).toStringAsFixed(2)} kg/semana'),
+                              if (_service.coaching['calculated_on'] != null)
+                                Text(
+                                    'Última revisión: ${_service.coaching['calculated_on']}'),
+                              const Text(
+                                  'Revisión del objetivo como máximo semanal. El ajuste del menú propone cantidades para días posteriores a hoy, conserva tus restricciones y actualiza la compra al aplicarlo.'),
+                              OutlinedButton.icon(
+                                  onPressed: disabled ||
+                                          _service.currentGoal == null ||
+                                          _service.proposal?.hasChanges == true
+                                      ? null
+                                      : _service.adaptToProgress,
+                                  icon: const Icon(Icons.auto_graph),
+                                  label:
+                                      const Text('Adaptar menú a mi progreso')),
+                              if (_service.proposal?.hasChanges == true)
+                                const Text(
+                                    'Aplica o descarta la propuesta pendiente antes de pedir otro ajuste.'),
+                            ],
                             TextButton.icon(
                                 onPressed: _service.busy ? null : _target,
                                 icon: const Icon(Icons.calculate_outlined),

@@ -59,6 +59,7 @@ const untouched = PlannedMeal(
 
 class FakeDiet extends DietService {
   int accepted = 0;
+  int adaptations = 0;
   FakeDiet({bool profile = true}) : super(DateTime(2026, 9, 21)) {
     if (profile) {
       preferences = {'objective': 'Mantener', 'allergies': 'Ninguna'};
@@ -81,6 +82,12 @@ class FakeDiet extends DietService {
     ];
     proposal = DietProposal(proposalData, 'draft');
     notifyListeners();
+  }
+
+  @override
+  Future<void> adaptToProgress() async {
+    adaptations++;
+    await send("Adapta mi dieta");
   }
 
   @override
@@ -157,6 +164,26 @@ void main() {
     expect(service.preferences, isEmpty);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('progress action previews changes without applying them',
+      (tester) async {
+    final service = FakeDiet();
+    service.coaching = {
+      'automatic': true,
+      'calculated_on': '2026-09-24',
+      'calculation': {'source': 'intake_trend', 'observed_weekly_rate_kg': -.2}
+    };
+    await tester.pumpWidget(
+        MaterialApp(home: DietScreen(week: service.week, service: service)));
+    await tester.pumpAndSettle();
+    expect(find.text('Ritmo observado: -0.20 kg/semana'), findsOneWidget);
+    await tester.ensureVisible(find.text('Adaptar menú a mi progreso'));
+    await tester.tap(find.text('Adaptar menú a mi progreso'));
+    await tester.pumpAndSettle();
+    expect(service.adaptations, 1);
+    expect(service.accepted, 0);
+    expect(service.proposal, isNotNull);
     expect(tester.takeException(), isNull);
   });
 }

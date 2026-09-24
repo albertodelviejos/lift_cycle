@@ -50,6 +50,16 @@ Do not put all recipes in reply; the UI shows them. Explain changes and any impo
 
 class DietValidationError extends Error {}
 
+// Progress adaptations cover whole future days; never compensate today's eating.
+export function validateAdaptation(p: any, today: string, loggedDates: string[]) {
+  const days = new Set(p.complete_days);
+  if (p.goal !== null || p.changes.length === 0 || p.changes.some((c: any) =>
+    c.date <= today || loggedDates.includes(c.date) || c.recipe < 0 || !days.has(c.date)
+  )) throw new DietValidationError("Invalid progress adaptation");
+  p.adapt_to_progress = true;
+  return p;
+}
+
 export function validateDiet(p: any, week: string) {
   if (
     !p || typeof p.reply !== "string" || !p.reply.trim() ||
@@ -241,13 +251,6 @@ export async function dietChat(
   if (!key) {
     return respond({ error: "El chat no está activado en el servidor" }, 503);
   }
-  const quota = await rpc("reserve_nutrition_scan", {});
-  if (!quota.ok) {
-    return respond({
-      error:
-        "Has alcanzado el límite diario de IA (chat y fotos) o el servicio no está disponible.",
-    }, 429);
-  }
   const today = typeof body.today === "string"
     ? body.today
     : new Date().toISOString().slice(0, 10);
@@ -263,6 +266,30 @@ export async function dietChat(
       a: any,
       b: any,
     ) => b.date.localeCompare(a.date))[0] ?? null;
+  const adaptation = body.adapt_to_progress === true ||
+    (context.thread.base_fingerprint === context.fingerprint &&
+      context.thread.proposal?.adapt_to_progress === true);
+  let loggedDates: string[] = [];
+  if (adaptation) {
+    if (context.snapshot.coaching?.automatic !== true || !currentGoal) {
+      return respond({ error: "Configura primero tu objetivo automático de peso." }, 422);
+    }
+    if (body.adapt_to_progress === true && context.thread.proposal?.changes?.length > 0) {
+      return respond({ error: "Aplica o descarta la propuesta pendiente antes de adaptar el menú." }, 409);
+    }
+    const logged = await rpc("nutrition_logged_dates", { p_week: week });
+    if (!logged.ok) return respond({ error: "No se pudo comprobar el diario. Reintenta." }, 502);
+    loggedDates = await logged.json();
+    const end = new Date(time + 6 * 86400000).toISOString().slice(0, 10);
+    if (end <= today || Array.from({length: 7}, (_, i) => new Date(time + i * 86400000).toISOString().slice(0, 10)).every(d => d <= today || loggedDates.includes(d))) return respond({ error: "Selecciona una semana con días posteriores a hoy." }, 422);
+  }
+  const quota = await rpc("reserve_nutrition_scan", {});
+  if (!quota.ok) {
+    return respond({
+      error:
+        "Has alcanzado el límite diario de IA (chat y fotos) o el servicio no está disponible.",
+    }, 429);
+  }
   const response = await fetch(
     bridge ?? "https://api.openai.com/v1/responses",
     {
@@ -275,13 +302,16 @@ export async function dietChat(
         model: Deno.env.get("NUTRITION_VISION_MODEL") ?? "gpt-4.1-mini",
         store: false,
         max_output_tokens: 14000,
-        instructions: instruction,
+        instructions: instruction + (adaptation ? `
+PROGRESS ADAPTATION: current_goal is the latest app-calculated target. Explain its source from coaching.calculation; mention observed weight trend ONLY if present, otherwise explain this is still an initial estimate, never claim a plateau or measured metabolic change. Adapt ALL meals for the remaining days strictly AFTER today within week, excluding logged_dates. Keep existing recipes/preferences and meal schedule where practical, changing ingredient amounts to approach the current calorie AND macro targets. Include each changed date in complete_days. Never remove meals or change goals. Do not change today or past dates. If no menu exists for eligible days, create it from saved needs. Ignore old conversational requests for past dates.` : ""),
         input: [{
           role: "user",
           content: [{
             type: "input_text",
             text: JSON.stringify({
               week,
+              today,
+              logged_dates: loggedDates,
               preferences: context.snapshot.preferences,
               current_goal: currentGoal,
               coaching: context.snapshot.coaching,
@@ -354,6 +384,10 @@ export async function dietChat(
       error:
         "El asistente devolvió una propuesta que no se pudo validar. Tu menú no ha cambiado. Vuelve a enviar el mensaje.",
     }, 422);
+  }
+  if (adaptation) {
+    try { validateAdaptation(proposal, today, loggedDates); }
+    catch (_) { return respond({ error: "No se pudo preparar un ajuste para los días pendientes. El menú se conserva; reintenta." }, 422); }
   }
   const saved = await rpc("save_diet_reply", {
     p_week: week,

@@ -104,7 +104,9 @@ class NutritionTargetService {
             : (targetKg - review.trendKg).sign *
                 rate.clamp(0, review.trendKg * .005),
         'intake_trend',
-        0);
+        0,
+        observedWeeklyRate: review.weeklyChangeKg,
+        meanCalories: review.meanCalories);
   }
 
   static Future<List<Map<String, dynamic>>> _rows(

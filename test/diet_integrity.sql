@@ -39,6 +39,28 @@ BEGIN
  PERFORM pg_temp.check_true((SELECT name='Anterior' AND calories=130 FROM nutrition_entries WHERE id='b0000000-0000-0000-0000-000000000011'));
  PERFORM pg_temp.check_true((SELECT calories=2200 FROM nutrition_goals WHERE user_id=auth.uid()));
 END $$;
+-- A progress preview becomes invalid when a meal is logged after generation.
+DO $$
+DECLARE day DATE:=current_date+8; week DATE; ctx JSONB; p JSONB; rejected BOOLEAN:=false;
+BEGIN
+ week:=day-(extract(isodow FROM day)::int-1);
+ ctx:=diet_context(week);
+ p:=jsonb_build_object('reply','Ajuste de progreso','adapt_to_progress',true,'goal',null,
+ 'recipes','[{"name":"Arroz","instructions":"Cocer","ingredients":[{"name":"Arroz","unit":"g","quantity":100,"calories":360,"protein":7,"carbs":80,"fat":1}]}]'::jsonb,
+ 'changes',jsonb_build_array(jsonb_build_object('date',day,'meal','Cena','recipe',0,'servings',1)));
+ PERFORM save_diet_reply(week,0,'b0000000-0000-0000-0000-000000000031','Adaptar',ctx->>'fingerprint',p);
+ INSERT INTO nutrition_entries(id,user_id,date,meal,name,unit,quantity,calories,protein,carbs,fat)
+ VALUES('b0000000-0000-0000-0000-000000000032',auth.uid(),day,'Cena','Registrado','porción',1,360,7,80,1);
+ PERFORM pg_temp.check_true(nutrition_logged_dates(week)=jsonb_build_array(day));
+ BEGIN
+  PERFORM apply_diet_proposal(week,'b0000000-0000-0000-0000-000000000031',current_date);
+ EXCEPTION WHEN OTHERS THEN rejected:=SQLERRM LIKE 'Adaptation expired%'; END;
+ PERFORM pg_temp.check_true(rejected);
+ PERFORM pg_temp.check_true(NOT EXISTS(SELECT 1 FROM nutrition_plans WHERE date=day));
+ DELETE FROM nutrition_entries WHERE id='b0000000-0000-0000-0000-000000000032';
+ PERFORM apply_diet_proposal(week,'b0000000-0000-0000-0000-000000000031',current_date);
+ PERFORM pg_temp.check_true((SELECT instructions='Cocer' FROM nutrition_plans WHERE date=day));
+END $$;
 SELECT set_config('request.jwt.claim.sub','b0000000-0000-0000-0000-000000000002',true);
 SELECT pg_temp.check_true((SELECT count(*)=0 FROM nutrition_diet_threads));
 SELECT pg_temp.check_true((SELECT count(*)=0 FROM nutrition_diet_profiles));

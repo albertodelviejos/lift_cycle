@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lift_cycle/screens/diet_screen.dart';
 import 'package:lift_cycle/screens/nutrition_target_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
@@ -238,6 +239,14 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                         'Objetivo automático: ${_goal?.nutrients.calories.round() ?? "—"} kcal/día'),
                     const Text(
                         'La app revisa el objetivo al abrir Alimentación, como máximo una vez por semana. El peso y la ingesta registrados ayudan a ajustar la estimación.'),
+                    OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    DietScreen(week: DateTime.now()))),
+                        icon: const Icon(Icons.restaurant_menu),
+                        label: const Text('Adaptar mi dieta')),
                     FilledButton(
                         onPressed: () async {
                           await Navigator.push(

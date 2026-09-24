@@ -1,4 +1,4 @@
-import { dietChat, normalizeDiet, validateDiet } from "./diet.ts";
+import { dietChat, normalizeDiet, validateDiet, validateAdaptation } from "./diet.ts";
 function assert(ok: unknown, message: string) {
   if (!ok) throw new Error(message);
 }
@@ -284,5 +284,20 @@ Deno.test("invalid model output returns a diet validation error, not a connectio
     globalThis.fetch = original;
     Deno.env.delete("NUTRITION_BRIDGE_URL");
     Deno.env.delete("NUTRITION_BRIDGE_TOKEN");
+  }
+});
+
+Deno.test("progress adaptation only covers future unlogged complete days", () => {
+  const p = { ...structuredClone(sample), complete_days: ["2026-09-21"] };
+  assert(validateAdaptation(p, "2026-09-20", []).adapt_to_progress, "missing expiry marker");
+  for (const [today, logged] of [["2026-09-21", []], ["2026-09-22", []], ["2026-09-20", ["2026-09-21"]]] as [string, string[]][]) {
+    let rejected = false;
+    try { validateAdaptation(structuredClone(p), today, logged); } catch { rejected = true; }
+    assert(rejected, "historical or consumed day accepted");
+  }
+  for (const bad of [{...p, complete_days: []}, {...p, changes: []}, {...p, goal: {calories: 2000}}]) {
+    let rejected = false;
+    try { validateAdaptation(bad, "2026-09-20", []); } catch { rejected = true; }
+    assert(rejected, "partial or target-changing adaptation accepted");
   }
 });

@@ -364,3 +364,31 @@ Cliente **1.4.0 (20)** enviado a TestFlight el 24/09/2026, commit `da60e5d`.
 con `UPLOAD SUCCEEDED` confirmado por Apple. El ajuste posterior de brevedad del
 servidor está en `536d455` y ya está desplegado. Pendiente el procesamiento de Apple.
 Persiste el aviso no bloqueante sobre subir el mínimo iOS 14 a iOS 15 en 2027.
+
+
+### Adaptación del menú al progreso (1.5.0)
+
+El chat revisa el objetivo automático al abrirse (también se revisa al abrir
+Alimentación), con la misma cadencia semanal y los mismos requisitos del
+estimador existente. La tarjeta «Adaptación según tu evolución» muestra la
+fuente, fecha y ritmo observado cuando está disponible; sin historial suficiente
+identifica el objetivo como estimación inicial. El cálculo guarda ahora el ritmo
+observado y la ingesta media, sin cambiar el algoritmo ni sus límites.
+
+«Adaptar menú a mi progreso» prepara una propuesta con el objetivo actual,
+preferencias, recetas y contexto del cálculo. El servidor normaliza las calorías
+de los días completos; los macros alimentarios siguen siendo aproximados.
+Solo modifica días posteriores a hoy sin ingesta registrada. La propuesta se
+revisa y aplica mediante el flujo existente; actualiza recetas, cantidades y
+lista de compra, nunca registra comida ni modifica el objetivo desde la IA.
+Una propuesta pendiente debe aplicarse o descartarse antes de iniciar otra.
+La marca de adaptación se conserva al revisarla por chat. Al aplicar, la base de
+datos comprueba de nuevo que las fechas siguen siendo futuras y sin registros,
+además del control existente de cambios en menú/objetivos/preferencias.
+
+La revisión es en primer plano; no hay ejecución semanal en segundo plano ni
+cambios silenciosos del menú. En domingo se puede seleccionar la semana siguiente.
+La RPC `nutrition_logged_dates` devuelve exclusivamente fechas de la cuenta
+actual, con RLS, sin enviar el diario alimentario al modelo.
+
+Validación: 29 pruebas Flutter, 10 de Edge y todas las suites SQL de integridad.

@@ -15,6 +15,7 @@ class DietService extends ChangeNotifier {
   bool loaded = false;
   String? error;
   Map<String, dynamic> preferences = {};
+  Map<String, dynamic> coaching = {};
   List<Map<String, dynamic>> messages = [];
   List<PlannedMeal> plans = [];
   Nutrients? currentGoal;
@@ -44,6 +45,7 @@ class DietService extends ChangeNotifier {
     final snapshot = Map<String, dynamic>.from(data['snapshot']);
     revision = thread['revision'] as int;
     preferences = Map<String, dynamic>.from(snapshot['preferences']);
+    coaching = Map<String, dynamic>.from(snapshot['coaching'] ?? {});
     messages = (thread['messages'] as List)
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
@@ -112,6 +114,7 @@ class DietService extends ChangeNotifier {
       if (state.session?.user.id != _user) {
         _user = null;
         preferences = {};
+        coaching = {};
         messages = [];
         plans = [];
         proposal = null;
@@ -133,7 +136,13 @@ class DietService extends ChangeNotifier {
     });
   }
 
-  Future<void> send(String text) async {
+  Future<void> send(String text) => _send(text, false);
+
+  Future<void> adaptToProgress() => _send(
+      'Adapta el menú de los próximos días a mi objetivo actual calculado por la app y a mi progresión. Conserva mis preferencias y recetas cuando sea posible; ajusta cantidades y explica el motivo.',
+      true);
+
+  Future<void> _send(String text, bool adaptation) async {
     text = text.trim();
     if (text.isEmpty || text.length > 3000) return;
     // Keep the request ID after network failure so a retry cannot duplicate a reply.
@@ -146,6 +155,7 @@ class DietService extends ChangeNotifier {
       final response = await SupabaseConfig.client.functions
           .invoke('nutrition-assistant', body: {
         'mode': 'diet_chat',
+        'adapt_to_progress': adaptation,
         'week': nutritionDate(week),
         'today': nutritionDate(DateTime.now()),
         'message': text,

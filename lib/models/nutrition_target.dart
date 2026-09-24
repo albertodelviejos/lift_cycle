@@ -7,14 +7,19 @@ class NutritionTarget {
   final double expenditure, weightKg, weeklyRate;
   final String source;
   final int healthDays;
+  final double? observedWeeklyRate, meanCalories;
   const NutritionTarget(this.nutrients, this.expenditure, this.weightKg,
-      this.weeklyRate, this.source, this.healthDays);
+      this.weeklyRate, this.source, this.healthDays,
+      {this.observedWeeklyRate, this.meanCalories});
   Map<String, dynamic> toJson() => {
         'source': source,
         'expenditure': expenditure,
         'weight_kg': weightKg,
         'weekly_rate_kg': weeklyRate,
         'health_days': healthDays,
+        if (observedWeeklyRate != null)
+          'observed_weekly_rate_kg': observedWeeklyRate,
+        if (meanCalories != null) 'mean_calories': meanCalories,
       };
 }
 
