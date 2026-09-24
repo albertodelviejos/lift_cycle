@@ -1,4 +1,4 @@
-import { dietChat, normalizeDiet, validateDiet, validateAdaptation } from "./diet.ts";
+import { dietChat, normalizeDiet, validateDiet, validateAdaptation, mergePendingDiet } from "./diet.ts";
 function assert(ok: unknown, message: string) {
   if (!ok) throw new Error(message);
 }
@@ -300,4 +300,53 @@ Deno.test("progress adaptation only covers future unlogged complete days", () =>
     try { validateAdaptation(bad, "2026-09-20", []); } catch { rejected = true; }
     assert(rejected, "partial or target-changing adaptation accepted");
   }
+});
+
+Deno.test("automatic menu edits rebalance retained meals and removed snacks even without complete_days", () => {
+  const date = '2026-09-25';
+  const recipe = sample.recipes[0];
+  const plans = ['Desayuno', 'Comida', 'Cena', 'Snacks'].map(meal => ({
+    date, meal, name: recipe.name, instructions: recipe.instructions,
+    servings: 2, ingredients: recipe.ingredients.map(i => ({...i, quantity: 200, calories: 720})),
+  }));
+  const snapshot = {plans, coaching: {automatic: true}};
+  for (const removal of [true, false]) {
+    const p = {...structuredClone(sample), complete_days: [], changes: [
+      {date, meal: 'Snacks', recipe: removal ? -1 : 0, servings: 1},
+    ]};
+    const result = validateDiet(normalizeDiet(p, snapshot, {calories: 2700}), '2026-09-21');
+    const replacements = result.changes.filter((c: any) => c.recipe >= 0);
+    const total = replacements.reduce((n: number, c: any) => n + result.recipes[c.recipe].ingredients.reduce((a: number, i: any) => a + i.calories, 0) * c.servings, 0);
+    assert(Math.abs(total - 2700) < 2, 'partial edit left the daily total off target');
+    assert(result.changes.length === 4, 'retained meals missing from persisted preview');
+    assert(result.complete_days.includes(date), 'complete day not inferred');
+  }
+  assert(plans[0].ingredients[0].calories === 720, 'accepted snapshot mutated');
+});
+
+Deno.test("follow-up snack delta preserves pending calorie adjustments on other days", () => {
+  const pending = {...structuredClone(sample), complete_days: [], changes: [
+    ...['Desayuno','Comida','Cena'].map(meal => ({date: '2026-09-25', meal, recipe: 0, servings: 3})),
+    ...['Desayuno','Comida','Cena'].map(meal => ({date: '2026-09-26', meal, recipe: 0, servings: 3})),
+  ]};
+  const delta = {...structuredClone(sample), complete_days: [], changes: [
+    {date:'2026-09-25', meal:'Snacks', recipe:-1, servings:1},
+  ]};
+  const result = validateDiet(normalizeDiet(mergePendingDiet(delta, pending), {
+    plans: [], coaching: {automatic:true},
+  }, {calories:2700}), '2026-09-21');
+  assert(result.changes.length === 7, 'pending edits were lost');
+  for (const date of ['2026-09-25','2026-09-26']) {
+    const total = result.changes.filter((c: any) => c.date === date && c.recipe >= 0)
+      .reduce((n: number, c: any) => n + result.recipes[c.recipe].ingredients[0].calories*c.servings, 0);
+    assert(Math.abs(total - 2700) < 2, 'pending day not normalized');
+  }
+});
+
+Deno.test("removing a meal accepts zero portions without relaxing date validation", () => {
+  const p = {...structuredClone(sample), changes: [{...sample.changes[0], recipe:-1, servings:0}]};
+  assert(validateDiet(p, '2026-09-21').changes[0].servings === 1, 'removal rejected for unused portions');
+  let rejected = false;
+  try { validateDiet({...p, changes:[{...p.changes[0], date:'2026-10-01'}]}, '2026-09-21'); } catch { rejected = true; }
+  assert(rejected, 'out-of-week removal accepted');
 });

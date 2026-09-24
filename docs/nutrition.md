@@ -399,3 +399,29 @@ objetivo automático de 2230 kcal, viernes ya registrado. El asistente propuso
 5 kcal). Antes de aceptar no se alteró ningún plan. Tras aplicar, las otras
 15 comidas y el único registro del diario permanecieron intactos. Cuenta temporal
 eliminada. Migración `20260924120000` registrada y función desplegada en producción.
+
+
+### Corrección del ajuste por chat (24/09/2026)
+
+La normalización dependía de `complete_days` declarado por el modelo. Una
+revisión de calorías seguida de cambios en snacks podía quedar como ajustes
+parciales sin equilibrar el día; la respuesta del chat anunciaba el objetivo
+pero los totales guardados no coincidían. Ahora, con objetivo automático, los
+días afectados cuyo menú resultante contiene desayuno, comida y cena se
+recalculan aunque falte esa etiqueta. Las comidas conservadas se materializan
+en la propuesta para que vista previa y persistencia tengan las mismas cantidades.
+Los días parciales no se amplían artificialmente a un día completo.
+
+Las revisiones de una propuesta pendiente conservan sus otros cambios, evitando
+perder el ajuste semanal al modificar después los helados. Se compactan recetas
+reutilizadas antes de validar y se normaliza la cantidad irrelevante de una
+eliminación. Los fallos de validación exponen un código estático sin datos personales.
+
+Comprobaciones: reproducción de los totales de la semana real (solo lectura),
+29 pruebas Flutter y 13 de Edge. Prueba real con cuenta temporal: ajustar 7 días
+a 2230 kcal, luego dejar helado lunes/miércoles/viernes sin aplicar aún; ambas
+propuestas y el menú finalmente aplicado cumplieron el objetivo (tolerancia 5 kcal)
+y conservaron 24 comidas. La cuenta de prueba se eliminó. Se observaron respuestas
+variables del modelo (una sin cambios y otra inválida); la validación mantiene el
+menú intacto en esos casos. El arreglo de cálculo está en el servidor y no necesita
+nuevo build de iOS. Los menús ya aceptados requieren una nueva propuesta y aceptación.
