@@ -1,4 +1,6 @@
 import 'package:lift_cycle/screens/diet_screen.dart';
+import 'package:lift_cycle/screens/planned_meal_detail_screen.dart';
+import 'package:lift_cycle/supabase/supabase_config.dart';
 import 'package:flutter/material.dart';
 import 'package:lift_cycle/screens/nutrition_target_screen.dart';
 import 'package:lift_cycle/services/nutrition_target_service.dart';
@@ -27,6 +29,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
   DateTime _date = DateTime.now();
   bool _busy = false;
   String _search = '';
+  List<PlannedMeal> _plannedMeals = [];
+  bool _loadingPlan = true;
+  String? _planError;
 
   @override
   void initState() {
@@ -37,8 +42,19 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }
 
   Future<void> _load() async {
+    final requestedDate = nutritionDate(_date);
+    if (mounted) {
+      setState(() {
+        _loadingPlan = true;
+        _planError = null;
+        _plannedMeals = [];
+      });
+    }
     final user = context.read<UserService>().currentUser;
-    if (user == null) return;
+    if (user == null) {
+      if (mounted) setState(() => _loadingPlan = false);
+      return;
+    }
     final nutrition = context.read<NutritionService>();
     try {
       await NutritionTargetService.refresh(
@@ -51,7 +67,89 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 : 'No se pudo revisar tu objetivo. Se conserva el anterior.')));
       }
     }
+    try {
+      final rows = await SupabaseConfig.client
+          .from('nutrition_plans')
+          .select()
+          .eq('user_id', user.id)
+          .eq('date', requestedDate);
+      if (mounted && requestedDate == nutritionDate(_date)) {
+        setState(() {
+          _plannedMeals = rows.map(PlannedMeal.fromJson).toList()
+            ..sort((a, b) => nutritionMeals
+                .indexOf(a.meal)
+                .compareTo(nutritionMeals.indexOf(b.meal)));
+          _planError = null;
+          _loadingPlan = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && requestedDate == nutritionDate(_date)) {
+        setState(() {
+          _planError = 'No se pudo cargar el menú del día.';
+          _loadingPlan = false;
+        });
+      }
+    }
     await nutrition.loadDay(user.id, _date);
+  }
+
+  Future<void> _openMenu() async {
+    await Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => const MealPlanScreen()));
+    if (mounted) await _load();
+  }
+
+  Widget _dayPlan() {
+    final total =
+        _plannedMeals.fold(const Nutrients(), (sum, plan) => sum + plan.total);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 8),
+          child: Text(
+              nutritionDate(_date) == nutritionDate(DateTime.now())
+                  ? 'Menú de hoy'
+                  : 'Menú planificado para este día',
+              style: Theme.of(context).textTheme.titleLarge)),
+      if (_loadingPlan)
+        const LinearProgressIndicator()
+      else if (_planError != null)
+        Text(_planError!)
+      else if (_plannedMeals.isEmpty)
+        Card(
+            child: ListTile(
+                title: const Text('No hay comidas planificadas'),
+                subtitle: const Text('Organiza el menú semanal para este día.'),
+                trailing: IconButton(
+                    tooltip: 'Abrir menú semanal',
+                    onPressed: _busy ? null : _openMenu,
+                    icon: const Icon(Icons.calendar_month))))
+      else ...[
+        Card(
+            child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${_number(total.calories)} kcal planificadas',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                          'P ${_number(total.protein)} · C ${_number(total.carbs)} · G ${_number(total.fat)} g'),
+                    ]))),
+        for (final plan in _plannedMeals)
+          Card(
+              child: ListTile(
+                  title: Text('${plan.meal} · ${plan.name}'),
+                  subtitle: Text(
+                      '${_number(plan.total.calories)} kcal · P ${_number(plan.total.protein)} · C ${_number(plan.total.carbs)} · G ${_number(plan.total.fat)} g'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                          builder: (_) =>
+                              PlannedMealDetailScreen(plan: plan))))),
+      ],
+    ]);
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -144,15 +242,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                           }),
                 IconButton(
                     tooltip: 'Menú, recetas y compra',
-                    onPressed: disabled
-                        ? null
-                        : () async {
-                            await Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                    builder: (_) => const MealPlanScreen()));
-                            if (mounted) await _load();
-                          },
+                    onPressed: disabled ? null : _openMenu,
                     icon: const Icon(Icons.calendar_month))
               ],
               bottom: const TabBar(
@@ -201,6 +291,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                       children: [
+                        _dayPlan(),
+                        const SizedBox(height: 12),
                         _Summary(
                             total: service.total,
                             goal: service.goal?.nutrients),

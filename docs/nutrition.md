@@ -434,3 +434,10 @@ automático: toma el menú actual de esa semana y crea cambios de raciones para
 cada día con desayuno, comida y cena. No depende de que el modelo devuelva slots;
 si no hay suficientes comidas completas, conserva el chat normal. El cambio sigue
 siendo una propuesta con vista previa y aceptación explícita.
+
+### Menú diario en Alimentación
+
+La pestaña Diario muestra primero el menú planificado para la fecha seleccionada
+(hoy al abrir la pantalla), con calorías y macros por comida y el total del menú.
+Cada comida abre sus ingredientes y preparación. Si ese día no tiene menú, ofrece
+un acceso directo al plan semanal.
