@@ -344,7 +344,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final userService = context.watch<UserService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
-    final streakService = context.watch<StreakService>();
+    final streakService = context.watch<StreakService?>() ?? StreakService.instance;
     // Keep ProgramService in scope so the one-time shortcut can find sessions.
     context.watch<ProgramService>();
     final useKg = userService.currentUser?.useKg ?? true;

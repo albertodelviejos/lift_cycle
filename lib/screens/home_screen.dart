@@ -23,7 +23,7 @@ class HomeScreen extends StatelessWidget {
     final workoutService = context.watch<WorkoutService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
     final exerciseService = context.watch<ExerciseService>();
-    final streaks = context.watch<StreakService>();
+    final streaks = context.watch<StreakService?>() ?? StreakService.instance;
 
     final activeProgram = programService.activeProgram;
     final sessions = activeProgram != null ? programService.getSessionsForProgram(activeProgram.id) : <dynamic>[];
