@@ -126,3 +126,11 @@ código `add9350`: comprobaciones, firma y compilación correctas. Apple confirm
 `UPLOAD SUCCEEDED` a las 08:44 UTC. El procesamiento posterior depende de Apple.
 La advertencia de versión mínima de iOS para primavera de 2027 sigue siendo
 no bloqueante; no hay nuevas dependencias nativas.
+
+## Subida 1.6.0 (22)
+
+Enviada el 24/09/2026: el apartado Alimentación muestra el menú y sus macros
+para el día seleccionado, hoy por defecto, con acceso al detalle de cada comida.
+[Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/36018636448):
+Apple confirmó `UPLOAD SUCCEEDED` a las 15:22 UTC. El procesamiento posterior
+depende de Apple. Sin nuevas dependencias nativas.
