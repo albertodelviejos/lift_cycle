@@ -5,6 +5,7 @@ import 'package:lift_cycle/models/set_log.dart';
 import 'package:lift_cycle/models/session_type.dart';
 import 'package:lift_cycle/models/exercise.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
+import 'package:lift_cycle/services/streak_service.dart';
 
 class WorkoutService extends ChangeNotifier {
   List<WorkoutLog> _workoutLogs = [];
@@ -117,6 +118,8 @@ class WorkoutService extends ChangeNotifier {
     _setLogs.removeWhere((s) => s.workoutLogId == workoutId);
     _setLogs.addAll(savedSets.map(SetLog.fromJson));
     notifyListeners();
+    final userId = SupabaseConfig.auth.currentUser?.id;
+    if (userId != null) await StreakService.instance.refresh(userId);
   }
 
   Future<void> deleteWorkout(String workoutId) async {
@@ -127,6 +130,8 @@ class WorkoutService extends ChangeNotifier {
       _workoutLogs.removeWhere((w) => w.id == workoutId);
       _setLogs.removeWhere((s) => s.workoutLogId == workoutId);
       notifyListeners();
+      final userId = SupabaseConfig.auth.currentUser?.id;
+      if (userId != null) await StreakService.instance.refresh(userId);
     } catch (e) {
       debugPrint('Failed to delete workout: $e');
       rethrow;

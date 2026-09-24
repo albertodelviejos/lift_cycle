@@ -134,3 +134,9 @@ para el día seleccionado, hoy por defecto, con acceso al detalle de cada comida
 [Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/36018636448):
 Apple confirmó `UPLOAD SUCCEEDED` a las 15:22 UTC. El procesamiento posterior
 depende de Apple. Sin nuevas dependencias nativas.
+
+### Próxima versión: 1.7.0 (23)
+
+Incluye rachas consecutivas de entreno y registro de comidas, más recordatorios
+locales optativos a las 20:00 y 21:00. El envío a TestFlight se documentará aquí
+cuando Apple confirme la carga.

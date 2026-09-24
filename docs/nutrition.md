@@ -441,3 +441,11 @@ La pestaña Diario muestra primero el menú planificado para la fecha selecciona
 (hoy al abrir la pantalla), con calorías y macros por comida y el total del menú.
 Cada comida abre sus ingredientes y preparación. Si ese día no tiene menú, ofrece
 un acceso directo al plan semanal.
+
+### Rachas y recordatorios
+
+El inicio muestra los días consecutivos con entreno completado y con al menos una
+comida registrada. En Ajustes se pueden activar recordatorios locales separados:
+entreno a las 20:00 y registro de comidas a las 21:00. Solo se avisa si ese día
+todavía no hay actividad registrada; el dispositivo programa las próximas tres
+semanas y renueva el calendario al abrir la app o guardar/corregir registros.

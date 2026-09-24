@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
+import 'package:lift_cycle/services/streak_service.dart';
 
 class NutritionService extends ChangeNotifier {
   String? _userId;
@@ -124,6 +125,7 @@ class NutritionService extends ChangeNotifier {
         .from('nutrition_entries')
         .upsert({...entry.toJson(), 'user_id': owner});
     await _reload(owner, entry.date);
+    await StreakService.instance.refresh(owner);
   }
 
   Future<void> saveEntries(List<NutritionEntry> values) async {
@@ -138,6 +140,7 @@ class NutritionService extends ChangeNotifier {
         .from('nutrition_entries')
         .upsert(values.map((e) => {...e.toJson(), 'user_id': owner}).toList());
     await _reload(owner, date);
+    await StreakService.instance.refresh(owner);
   }
 
   Future<void> deleteEntry(NutritionEntry entry) async {
@@ -148,6 +151,7 @@ class NutritionService extends ChangeNotifier {
         .eq('id', entry.id)
         .eq('user_id', owner);
     await _reload(owner, entry.date);
+    await StreakService.instance.refresh(owner);
   }
 
   Future<void> saveFood(NutritionFood food) async {

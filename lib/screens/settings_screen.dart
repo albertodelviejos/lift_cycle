@@ -9,6 +9,7 @@ import 'package:lift_cycle/services/user_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
+import 'package:lift_cycle/services/streak_service.dart';
 import 'package:lift_cycle/theme.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -343,6 +344,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final userService = context.watch<UserService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
+    final streakService = context.watch<StreakService>();
     // Keep ProgramService in scope so the one-time shortcut can find sessions.
     context.watch<ProgramService>();
     final useKg = userService.currentUser?.useKg ?? true;
@@ -430,6 +432,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          Text('Recordatorios', style: context.textStyles.titleLarge?.semiBold),
+          const SizedBox(height: AppSpacing.md),
+          Card(child: Column(children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.fitness_center_rounded),
+              title: const Text('Recordarme entrenar'),
+              subtitle: const Text('Aviso a las 20:00 si no he registrado un entreno'),
+              value: streakService.workoutReminder,
+              onChanged: user == null ? null : (enabled) async {
+                final granted = await streakService.setReminder(user.id, meals: false, enabled: enabled);
+                if (!granted && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Activa las notificaciones de Lift Cycle en Ajustes para recibir recordatorios.')));
+                }
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.restaurant_rounded),
+              title: const Text('Recordarme registrar comidas'),
+              subtitle: const Text('Aviso a las 21:00 si aún no he registrado comidas'),
+              value: streakService.mealReminder,
+              onChanged: user == null ? null : (enabled) async {
+                final granted = await streakService.setReminder(user.id, meals: true, enabled: enabled);
+                if (!granted && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Activa las notificaciones de Lift Cycle en Ajustes para recibir recordatorios.')));
+                }
+              },
+            ),
+          ])),
           const SizedBox(height: AppSpacing.xl),
           Text('Biblioteca', style: context.textStyles.titleLarge?.semiBold),
           const SizedBox(height: AppSpacing.md),

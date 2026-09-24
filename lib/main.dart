@@ -9,6 +9,7 @@ import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
 import 'package:lift_cycle/services/nutrition_service.dart';
+import 'package:lift_cycle/services/streak_service.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
 import 'package:lift_cycle/auth/supabase_auth_manager.dart';
 
@@ -31,6 +32,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => WorkoutService()),
         ChangeNotifierProvider(create: (_) => BodyMetricsService()),
         ChangeNotifierProvider(create: (_) => NutritionService()),
+        ChangeNotifierProvider.value(value: StreakService.instance),
         Provider(create: (context) => SupabaseAuthManager(context.read<UserService>())),
       ],
       child: const AppInitializer(),
@@ -67,6 +69,7 @@ class _AppInitializerState extends State<AppInitializer> {
         context.read<WorkoutService>().clear();
         context.read<BodyMetricsService>().clear();
         context.read<NutritionService>().clear();
+        await context.read<StreakService>().clear();
       } else {
         await _loadAllForUser(userId);
       }
@@ -87,6 +90,7 @@ class _AppInitializerState extends State<AppInitializer> {
       await context.read<ProgramService>().loadPrograms(userId);
       await context.read<WorkoutService>().loadWorkouts(userId);
       await context.read<BodyMetricsService>().loadMetrics(userId);
+      await context.read<StreakService>().load(userId);
     } catch (e) {
       // Don't block app usage; screens will show their own errors when needed.
       debugPrint('AppInitializer: failed to load data after auth change: $e');

@@ -10,6 +10,7 @@ import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/body_metrics_service.dart';
 import 'package:lift_cycle/services/exercise_service.dart';
+import 'package:lift_cycle/services/streak_service.dart';
 import 'package:lift_cycle/theme.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -22,6 +23,7 @@ class HomeScreen extends StatelessWidget {
     final workoutService = context.watch<WorkoutService>();
     final bodyMetricsService = context.watch<BodyMetricsService>();
     final exerciseService = context.watch<ExerciseService>();
+    final streaks = context.watch<StreakService>();
 
     final activeProgram = programService.activeProgram;
     final sessions = activeProgram != null ? programService.getSessionsForProgram(activeProgram.id) : <dynamic>[];
@@ -73,6 +75,12 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 24),
               _TrainingWeek(workoutService: workoutService),
               const SizedBox(height: 16),
+              Row(children: [
+                Expanded(child: _StreakCard(icon: Icons.local_fire_department_rounded, label: 'Entreno', days: streaks.workoutStreak)),
+                const SizedBox(width: 12),
+                Expanded(child: _StreakCard(icon: Icons.restaurant_rounded, label: 'Comidas', days: streaks.mealStreak)),
+              ]),
+              const SizedBox(height: 16),
               QuickStatsRow(
                 workoutsThisWeek: workoutService.getWorkoutsInDateRange(
                   DateTime.now().subtract(const Duration(days: 7)), DateTime.now()).length,
@@ -114,6 +122,29 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _StreakCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int days;
+  const _StreakCard({required this.icon, required this.label, required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(children: [
+        Icon(icon, color: cs.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$days días', style: context.textStyles.titleLarge?.semiBold),
+          Text('Racha de $label', style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant)),
+        ])),
+      ]),
+    ));
   }
 }
 

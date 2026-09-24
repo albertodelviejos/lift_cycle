@@ -73,4 +73,6 @@ Configuración, límites y verificación: [docs/nutrition.md](docs/nutrition.md)
 
 Creador de dieta con formulario inicial y chat: propone menús y cambios de platos
 o raciones, muestra una vista previa y actualiza menú, recetas y compra al aceptar.
-Mantiene el diario y detecta conflictos con ediciones manuales.
+Mantiene el diario y detecta conflictos con ediciones manuales. El inicio muestra
+rachas de entreno y comidas; se pueden activar recordatorios locales para las 20:00
+y las 21:00.
