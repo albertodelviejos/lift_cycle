@@ -110,7 +110,7 @@ pruebas, compilación y firma correctas; Apple confirmó `UPLOAD SUCCEEDED`.
 `ios/Podfile.lock` procede del artefacto firmado de esa ejecución. El procesamiento
 y la disponibilidad para testers se gestionan después en App Store Connect.
 
-## Última subida
+## Subida 1.2.0 (18)
 
 **1.2.0 (18)** enviada el 23/09/2026: creador de dieta con formulario, chat semanal,
 propuestas revisables y ajuste calculado de raciones.
@@ -135,8 +135,10 @@ para el día seleccionado, hoy por defecto, con acceso al detalle de cada comida
 Apple confirmó `UPLOAD SUCCEEDED` a las 15:22 UTC. El procesamiento posterior
 depende de Apple. Sin nuevas dependencias nativas.
 
-### Próxima versión: 1.7.0 (23)
+## Subida 1.7.0 (23)
 
-Incluye rachas consecutivas de entreno y registro de comidas, más recordatorios
-locales optativos a las 20:00 y 21:00. El envío a TestFlight se documentará aquí
-cuando Apple confirme la carga.
+Enviada el 24/09/2026: incluye rachas consecutivas de entreno y registro de comidas,
+más recordatorios locales optativos a las 20:00 y 21:00. [Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/36022701934);
+las comprobaciones, compilación y firma pasaron, y Apple confirmó `UPLOAD SUCCEEDED`.
+El procesamiento y la disponibilidad para testers dependen de Apple. `ios/Podfile.lock`
+se actualizó con las nuevas dependencias iOS.

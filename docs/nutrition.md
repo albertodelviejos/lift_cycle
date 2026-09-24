@@ -449,3 +449,4 @@ comida registrada. En Ajustes se pueden activar recordatorios locales separados:
 entreno a las 20:00 y registro de comidas a las 21:00. Solo se avisa si ese día
 todavía no hay actividad registrada; el dispositivo programa las próximas tres
 semanas y renueva el calendario al abrir la app o guardar/corregir registros.
+Cliente 1.7.0 (23) enviado a TestFlight el 24/09/2026.
