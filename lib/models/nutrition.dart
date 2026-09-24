@@ -211,7 +211,7 @@ class NutritionRecipe {
 }
 
 class PlannedMeal {
-  final String id, date, meal, name;
+  final String id, date, meal, name, instructions;
   final double servings;
   final List<RecipeIngredient> ingredients;
   const PlannedMeal(
@@ -220,7 +220,8 @@ class PlannedMeal {
       required this.meal,
       required this.name,
       required this.servings,
-      required this.ingredients});
+      required this.ingredients,
+      this.instructions = ''});
   Nutrients get total =>
       ingredients.fold(const Nutrients(), (sum, i) => sum + i.nutrients);
   NutritionEntry get entry => NutritionEntry(
@@ -237,6 +238,7 @@ class PlannedMeal {
         'meal': meal,
         'name': name,
         'servings': servings,
+        'instructions': instructions,
         'ingredients': ingredients.map((i) => i.toJson()).toList()
       };
   factory PlannedMeal.fromJson(Map<String, dynamic> json) => PlannedMeal(
@@ -244,6 +246,7 @@ class PlannedMeal {
       date: json['date'] as String,
       meal: json['meal'] as String,
       name: json['name'] as String,
+      instructions: json['instructions'] as String? ?? '',
       servings: (json['servings'] as num).toDouble(),
       ingredients: (json['ingredients'] as List)
           .map((i) => RecipeIngredient.fromJson(Map<String, dynamic>.from(i)))

@@ -40,6 +40,7 @@ class _Plan extends MealPlanService {
           meal: 'Comida',
           name: 'Arroz con pollo',
           servings: 2,
+          instructions: '1. Cocer el arroz.\n2. Escurrir y servir.',
           ingredients: [
             RecipeIngredient(
                 name: 'Arroz',
@@ -77,7 +78,34 @@ void main() {
             home: MealPlanScreen(service: plan))));
     await tester.pumpAndSettle();
     expect(diary.entries, isEmpty);
-    await tester.ensureVisible(find.text('Registrar lo comido'));
+    await tester.scrollUntilVisible(
+        find.text('Comida · Arroz con pollo').hitTestable(), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable))
+            .first);
+    await tester.tap(find.text('Comida · Arroz con pollo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalle de la comida'), findsOneWidget);
+
+    expect(find.text('200 g'), findsOneWidget);
+
+    expect(
+        find.text('1. Cocer el arroz.\n2. Escurrir y servir.'), findsOneWidget);
+    expect(find.text('Trucos para que quede más rico'), findsOneWidget);
+    expect(find.textContaining('déjalo reposar tapado'), findsOneWidget);
+    expect(diary.entries, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.text('Registrar lo comido').hitTestable(), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable))
+            .first);
     await tester.tap(find.text('Registrar lo comido'));
     await tester.pumpAndSettle();
     await tester.enterText(

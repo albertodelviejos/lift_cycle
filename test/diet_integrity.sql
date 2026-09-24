@@ -35,6 +35,7 @@ BEGIN
  PERFORM pg_temp.check_true((SELECT count(*)=2 FROM nutrition_plans));
  PERFORM pg_temp.check_true((SELECT (ingredients->0->>'calories')::numeric=720 FROM nutrition_plans WHERE name='Nuevo arroz'));
  PERFORM pg_temp.check_true((SELECT count(*)=1 FROM nutrition_recipes));
+ PERFORM pg_temp.check_true((SELECT instructions='Cocer' FROM nutrition_plans WHERE name='Nuevo arroz'));
  PERFORM pg_temp.check_true((SELECT name='Anterior' AND calories=130 FROM nutrition_entries WHERE id='b0000000-0000-0000-0000-000000000011'));
  PERFORM pg_temp.check_true((SELECT calories=2200 FROM nutrition_goals WHERE user_id=auth.uid()));
 END $$;

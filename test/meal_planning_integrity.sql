@@ -6,8 +6,8 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000001',true);
 INSERT INTO nutrition_recipes(id,user_id,name,servings,ingredients) VALUES
  ('a1000000-0000-0000-0000-000000000001',auth.uid(),'Rice',2,'[{"name":"Rice","unit":"g","quantity":200,"calories":260,"protein":5.4,"carbs":56,"fat":0.6}]');
-INSERT INTO nutrition_plans(id,user_id,date,meal,name,servings,ingredients)
- SELECT 'a2000000-0000-0000-0000-000000000001',user_id,current_date,'Comida',name,servings,ingredients FROM nutrition_recipes;
+INSERT INTO nutrition_plans(id,user_id,date,meal,name,servings,ingredients,instructions)
+ SELECT 'a2000000-0000-0000-0000-000000000001',user_id,current_date,'Comida',name,servings,ingredients,'1. Cocer el arroz. 2. Reposar.' FROM nutrition_recipes;
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM nutrition_entries),'planning does not add consumption');
 UPDATE nutrition_recipes SET ingredients='[{"name":"Rice","unit":"g","quantity":100,"calories":130,"protein":2.7,"carbs":28,"fat":0.3}]';
 DELETE FROM nutrition_recipes;
@@ -19,6 +19,7 @@ END $$;
 SELECT copy_nutrition_week(date_trunc('week',current_date)::date,date_trunc('week',current_date)::date+7);
 SELECT copy_nutrition_week(date_trunc('week',current_date)::date,date_trunc('week',current_date)::date+7);
 SELECT pg_temp.assert_true((SELECT count(*)=2 FROM nutrition_plans),'week copy retries do not duplicate plans');
+SELECT pg_temp.assert_true((SELECT bool_and(instructions='1. Cocer el arroz. 2. Reposar.') FROM nutrition_plans),'preparation survives recipe deletion and week copy');
 INSERT INTO nutrition_shopping VALUES(auth.uid(),current_date,'rice|g|200.000',true,NULL);
 INSERT INTO nutrition_goals VALUES(auth.uid(),current_date,2000,150,200,66);
 INSERT INTO nutrition_coaching VALUES(auth.uid(),75,.25,true);

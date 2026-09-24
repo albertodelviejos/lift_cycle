@@ -33,6 +33,7 @@ class DietProposal {
         date: change['date'] as String,
         meal: change['meal'] as String,
         name: recipe.name,
+        instructions: recipe.instructions,
         servings: servings,
         ingredients: recipe.ingredients.map((i) => i.scale(servings)).toList());
   }

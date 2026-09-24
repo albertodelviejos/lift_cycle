@@ -325,3 +325,30 @@ El mensaje genérico original no se reprodujo exactamente; durante el diagnósti
 sí apareció un timeout al intentar crear toda la semana. La corrección está en la
 función del servidor y no requiere una nueva build de iOS. No se aplicó ningún
 menú ni se modificó la conversación de la cuenta real.
+
+## Ficha de comidas del menú · 1.4.0
+
+Pulsar una comida en Menú semanal abre una ficha de lectura con fecha, tipo de
+comida, raciones, nutrientes totales, ingredientes y cantidades, preparación y
+consejos de técnica según los ingredientes. Las cantidades son las ya escaladas
+para esa comida; abrir la ficha no añade nada al diario. Los botones de registrar,
+editar planificación y eliminar conservan sus acciones.
+
+`nutrition_plans.instructions` conserva la preparación como parte de la comida:
+planificación manual, vista previa de dieta, aceptación del chat y copia semanal
+la transportan. Cambiar o borrar la receta original no altera el menú. La migración
+`20260924_090000_meal_details.sql` recupera recetas anteriores solo cuando coinciden
+usuario, nombre, ingredientes, unidades y cantidades escaladas, y no hay distintas
+preparaciones candidatas. Desplegada como `20260924090000`: las 28 comidas existentes
+quedaron con preparación. Si una comida antigua no tiene un origen identificable,
+la ficha indica que no hay preparación guardada en lugar de inventarla.
+
+El asistente recibe instrucciones para dar 2–4 pasos breves y un consejo técnico,
+sin ingredientes adicionales ni cantidades fijas que contradigan el escalado.
+La ficha añade consejos locales condicionales (arroz, pasta, plancha, patatas o pan)
+que no requieren llamadas de IA al abrirla ni cambian ingredientes o calorías.
+
+Verificación: 28 tests Flutter, 9 tests Edge y suites SQL correctos. La prueba de
+interfaz cubre abrir la ficha a 320 px con texto ampliado, leer cantidades sin
+reescalarlas, preparación y consejos, volver y registrar una ración real. SQL
+comprueba la preparación al aceptar dietas, borrar recetas y copiar semanas.

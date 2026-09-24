@@ -1,4 +1,5 @@
 import 'package:lift_cycle/screens/diet_screen.dart';
+import 'package:lift_cycle/screens/planned_meal_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -84,6 +85,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
         NutritionRecipe(
             id: 'snapshot',
             name: existing.name,
+            instructions: existing.instructions,
             servings: existing.servings,
             ingredients: existing.ingredients),
       ..._service.recipes
@@ -194,6 +196,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                         date: nutritionDate(date),
                                         meal: meal,
                                         name: recipe.name,
+                                        instructions: recipe.instructions,
                                         servings: count,
                                         ingredients: recipe.ingredients
                                             .map((i) => i
@@ -385,51 +388,61 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                           nutritionDate(DateTime(
                               start.year, start.month, start.day + offset)))
                       .map((plan) => Card(
-                          child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('${plan.meal} · ${plan.name}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
-                                    Text(
-                                        '${_fmt(plan.servings)} raciones · ${_fmt(plan.total.calories)} kcal previstas'),
-                                    Wrap(spacing: 8, children: [
-                                      TextButton.icon(
-                                          onPressed: disabled ||
-                                                  _service.consumed
+                          child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          PlannedMealDetailScreen(plan: plan))),
+                              child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${plan.meal} · ${plan.name}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium),
+                                        const Text(
+                                            'Ver ingredientes y preparación'),
+                                        Text(
+                                            '${_fmt(plan.servings)} raciones · ${_fmt(plan.total.calories)} kcal previstas'),
+                                        Wrap(spacing: 8, children: [
+                                          TextButton.icon(
+                                              onPressed: disabled ||
+                                                      _service.consumed
+                                                          .contains(plan.id)
+                                                  ? null
+                                                  : () => _consume(plan),
+                                              icon: Icon(_service.consumed
                                                       .contains(plan.id)
-                                              ? null
-                                              : () => _consume(plan),
-                                          icon: Icon(_service.consumed
-                                                  .contains(plan.id)
-                                              ? Icons.check
-                                              : Icons.restaurant),
-                                          label: Text(_service.consumed
-                                                  .contains(plan.id)
-                                              ? 'Registrado'
-                                              : 'Registrar lo comido')),
-                                      IconButton(
-                                          tooltip: 'Editar planificación',
-                                          onPressed: disabled
-                                              ? null
-                                              : () => _plan(plan),
-                                          icon:
-                                              const Icon(Icons.edit_outlined)),
-                                      IconButton(
-                                          tooltip: 'Eliminar del menú',
-                                          onPressed: disabled
-                                              ? null
-                                              : () => _delete(
-                                                  plan.name,
-                                                  () => _service
-                                                      .deletePlan(plan.id)),
-                                          icon:
-                                              const Icon(Icons.delete_outline))
-                                    ]),
-                                  ])))),
+                                                  ? Icons.check
+                                                  : Icons.restaurant),
+                                              label: Text(_service.consumed
+                                                      .contains(plan.id)
+                                                  ? 'Registrado'
+                                                  : 'Registrar lo comido')),
+                                          IconButton(
+                                              tooltip: 'Editar planificación',
+                                              onPressed: disabled
+                                                  ? null
+                                                  : () => _plan(plan),
+                                              icon: const Icon(
+                                                  Icons.edit_outlined)),
+                                          IconButton(
+                                              tooltip: 'Eliminar del menú',
+                                              onPressed: disabled
+                                                  ? null
+                                                  : () => _delete(
+                                                      plan.name,
+                                                      () => _service
+                                                          .deletePlan(plan.id)),
+                                              icon: const Icon(
+                                                  Icons.delete_outline))
+                                        ]),
+                                      ]))))),
                 ],
               ]),
               ListView(padding: const EdgeInsets.all(20), children: [
