@@ -268,6 +268,86 @@ export function normalizeDiet(p: any, snapshot: any, currentGoal: any) {
   return p;
 }
 
+function rebalanceExistingWeek(snapshot: any, goal: any, week: string) {
+  if (!goal || !Array.isArray(snapshot.plans)) return null;
+  const days = new Map<string, any[]>();
+  for (const plan of snapshot.plans) {
+    if (
+      plan.date < week ||
+      plan.date >=
+        new Date(Date.parse(week + "T00:00:00Z") + 7 * 86400000).toISOString()
+          .slice(0, 10)
+    ) continue;
+    const day = days.get(plan.date) ?? [];
+    day.push(plan);
+    days.set(plan.date, day);
+  }
+  const recipes: any[] = [];
+  const recipeKeys = new Map<string, number>();
+  const changes: any[] = [];
+  const completeDays: string[] = [];
+  for (const [date, plans] of days) {
+    const slots = new Set(plans.map((p) => p.meal));
+    if (!slots.has("Desayuno") || !slots.has("Comida") || !slots.has("Cena")) {
+      continue;
+    }
+    for (const plan of plans) {
+      const servings = Number(plan.servings);
+      if (
+        !Number.isFinite(servings) || servings <= 0 ||
+        !Array.isArray(plan.ingredients)
+      ) return null;
+      const ingredients = plan.ingredients.map((i: any) => {
+        const item: any = { name: i.name, unit: i.unit };
+        for (const k of ["quantity", "calories", "protein", "carbs", "fat"]) {
+          item[k] = Number(i[k]) / servings;
+        }
+        return item;
+      });
+      if (
+        ingredients.some((i: any) =>
+          ["quantity", "calories", "protein", "carbs", "fat"].some((k) =>
+            !Number.isFinite(i[k]) || i[k] <= (k === "quantity" ? 0 : -1)
+          )
+        )
+      ) return null;
+      const recipe = {
+        name: plan.name,
+        instructions: plan.instructions ?? "",
+        ingredients,
+      };
+      if (recipe.name.length > 200 || recipe.instructions.length > 3000) {
+        return null;
+      }
+      const key = JSON.stringify(
+        recipe,
+        (_k, v) => typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v,
+      );
+      let index = recipeKeys.get(key);
+      if (index === undefined) {
+        index = recipes.length;
+        recipeKeys.set(key, index);
+        recipes.push(recipe);
+      }
+      changes.push({ date, meal: plan.meal, recipe: index, servings });
+    }
+    completeDays.push(date);
+  }
+  if (completeDays.length === 0 || recipes.length > 21 || changes.length > 28) {
+    return null;
+  }
+  return {
+    reply:
+      `Ajusto las cantidades de tus comidas planificadas al objetivo automático actual de ${
+        Math.round(goal.calories)
+      } kcal/día. Mantengo las comidas y snacks ya planificados. Revisa la vista previa y aplica los cambios para actualizar el menú.`,
+    recipes,
+    changes,
+    complete_days: completeDays,
+    goal: null,
+  };
+}
+
 export async function dietChat(
   body: any,
   authorization: string,
@@ -310,13 +390,6 @@ export async function dietChat(
       error: "La conversación ha cambiado. Recarga antes de enviar.",
     }, 409);
   }
-  const bridge = Deno.env.get("NUTRITION_BRIDGE_URL");
-  const key = Deno.env.get(
-    bridge ? "NUTRITION_BRIDGE_TOKEN" : "OPENAI_API_KEY",
-  );
-  if (!key) {
-    return respond({ error: "El chat no está activado en el servidor" }, 503);
-  }
   const today = typeof body.today === "string"
     ? body.today
     : new Date().toISOString().slice(0, 10);
@@ -348,6 +421,65 @@ export async function dietChat(
     loggedDates = await logged.json();
     const end = new Date(time + 6 * 86400000).toISOString().slice(0, 10);
     if (end <= today || Array.from({length: 7}, (_, i) => new Date(time + i * 86400000).toISOString().slice(0, 10)).every(d => d <= today || loggedDates.includes(d))) return respond({ error: "Selecciona una semana con días posteriores a hoy." }, 422);
+  }
+  const normalizedMessage = body.message.normalize("NFD").replace(
+    /[\u0300-\u036f]/g,
+    "",
+  ).toLowerCase();
+  const explicitCalorieAdjustment =
+    context.snapshot.coaching?.automatic === true &&
+    /\b(?:ajusta|ajustar|ajustame|adapta|adaptar|adaptame|recalibra|recalibrar|recalcula|actualiza)\b/
+      .test(normalizedMessage) &&
+    /\b(?:dieta|menu|calorias|kcal|raciones|porciones)\b/.test(
+      normalizedMessage,
+    );
+  if (explicitCalorieAdjustment) {
+    const base = rebalanceExistingWeek(context.snapshot, currentGoal, week);
+    if (base) {
+      let proposal;
+      try {
+        proposal = validateDiet(
+          normalizeDiet(
+            mergePendingDiet(
+              base,
+              context.thread.base_fingerprint === context.fingerprint
+                ? context.thread.proposal
+                : null,
+            ),
+            context.snapshot,
+            currentGoal,
+          ),
+          week,
+        );
+      } catch (_) {
+        return respond({
+          error:
+            "No se pudo ajustar el menú guardado. El menú se conserva; revisa que tenga tres comidas planificadas en los días que quieres ajustar.",
+        }, 422);
+      }
+      const saved = await rpc("save_diet_reply", {
+        p_week: week,
+        p_revision: body.revision,
+        p_request: body.request_id,
+        p_message: body.message.trim(),
+        p_fingerprint: context.fingerprint,
+        p_proposal: proposal,
+      });
+      if (!saved.ok) {
+        return respond({
+          error:
+            "El menú o la conversación han cambiado. Recarga y vuelve a pedir el ajuste.",
+        }, 409);
+      }
+      return respond(await saved.json());
+    }
+  }
+  const bridge = Deno.env.get("NUTRITION_BRIDGE_URL");
+  const key = Deno.env.get(
+    bridge ? "NUTRITION_BRIDGE_TOKEN" : "OPENAI_API_KEY",
+  );
+  if (!key) {
+    return respond({ error: "El chat no está activado en el servidor" }, 503);
   }
   const quota = await rpc("reserve_nutrition_scan", {});
   if (!quota.ok) {

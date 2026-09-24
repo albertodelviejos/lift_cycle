@@ -425,3 +425,12 @@ y conservaron 24 comidas. La cuenta de prueba se eliminó. Se observaron respues
 variables del modelo (una sin cambios y otra inválida); la validación mantiene el
 menú intacto en esos casos. El arreglo de cálculo está en el servidor y no necesita
 nuevo build de iOS. Los menús ya aceptados requieren una nueva propuesta y aceptación.
+
+
+Después de detectar que el chat del usuario había guardado una respuesta con
+`changes: []` para «ajusta la dieta a 2700 kcal», el servidor añade una ruta
+determinista para peticiones explícitas de ajuste de dieta/calorías con objetivo
+automático: toma el menú actual de esa semana y crea cambios de raciones para
+cada día con desayuno, comida y cena. No depende de que el modelo devuelva slots;
+si no hay suficientes comidas completas, conserva el chat normal. El cambio sigue
+siendo una propuesta con vista previa y aceptación explícita.
