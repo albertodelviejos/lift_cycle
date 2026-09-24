@@ -343,7 +343,7 @@ preparaciones candidatas. Desplegada como `20260924090000`: las 28 comidas exist
 quedaron con preparación. Si una comida antigua no tiene un origen identificable,
 la ficha indica que no hay preparación guardada en lugar de inventarla.
 
-El asistente recibe instrucciones para dar 2–4 pasos breves y un consejo técnico,
+El asistente recibe instrucciones para dar 2–3 pasos breves y un consejo técnico,
 sin ingredientes adicionales ni cantidades fijas que contradigan el escalado.
 La ficha añade consejos locales condicionales (arroz, pasta, plancha, patatas o pan)
 que no requieren llamadas de IA al abrirla ni cambian ingredientes o calorías.
@@ -352,3 +352,9 @@ Verificación: 28 tests Flutter, 9 tests Edge y suites SQL correctos. La prueba 
 interfaz cubre abrir la ficha a 320 px con texto ampliado, leer cantidades sin
 reescalarlas, preparación y consejos, volver y registrar una ración real. SQL
 comprueba la preparación al aceptar dietas, borrar recetas y copiar semanas.
+
+Prueba real tras el despliegue: 21 comidas/8 recetas generadas en 48.2 s, todas con
+preparación persistida al aceptar; cambio de una cena en 10.6 s sin modificar las
+otras comidas ni el objetivo de 2230 kcal. La primera prueba de texto más extenso
+agotó el timeout; el formato final solicita JSON compacto e instrucciones de hasta
+350 caracteres por receta. La cuenta temporal se eliminó al terminar.
