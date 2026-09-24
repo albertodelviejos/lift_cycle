@@ -116,3 +116,13 @@ y la disponibilidad para testers se gestionan después en App Store Connect.
 propuestas revisables y ajuste calculado de raciones.
 [Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/35895646147):
 Apple confirmó `UPLOAD SUCCEEDED`. Sin nuevas dependencias nativas respecto al build 17.
+
+## Subida 1.5.0 (21)
+
+Enviada el 24/09/2026: adaptación del menú al objetivo calculado a partir del
+progreso, explicación del origen del objetivo y protección de días registrados.
+[Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/35976171744),
+código `add9350`: comprobaciones, firma y compilación correctas. Apple confirmó
+`UPLOAD SUCCEEDED` a las 08:44 UTC. El procesamiento posterior depende de Apple.
+La advertencia de versión mínima de iOS para primavera de 2027 sigue siendo
+no bloqueante; no hay nuevas dependencias nativas.
