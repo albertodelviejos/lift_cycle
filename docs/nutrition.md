@@ -392,3 +392,10 @@ La RPC `nutrition_logged_dates` devuelve exclusivamente fechas de la cuenta
 actual, con RLS, sin enviar el diario alimentario al modelo.
 
 Validación: 29 pruebas Flutter, 10 de Edge y todas las suites SQL de integridad.
+
+Prueba real del 24/09/2026 con cuenta sintética: menú de 21 comidas a 2100 kcal,
+objetivo automático de 2230 kcal, viernes ya registrado. El asistente propuso
+6 comidas para sábado/domingo en 16,6 s; ambos días quedaron a 2230 kcal (tolerancia
+5 kcal). Antes de aceptar no se alteró ningún plan. Tras aplicar, las otras
+15 comidas y el único registro del diario permanecieron intactos. Cuenta temporal
+eliminada. Migración `20260924120000` registrada y función desplegada en producción.
