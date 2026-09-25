@@ -71,6 +71,13 @@ la función de servidor se desplegaron el 23/09/2026. El análisis de fotos est�
 `openhands`.
 Configuración, límites y verificación: [docs/nutrition.md](docs/nutrition.md).
 
+Entrenos sin cobertura (25/09/2026): la sesión se crea en el móvil, se guarda
+un borrador tras cada serie y al terminar se envía con `save_workout`; sin red
+queda en cola y se sube al volver a abrir la app. Temporizador de descanso con
+notificación, sugerencia de peso al llegar al tope de repeticiones y programa
+inicial «Full Body (starter)» para cuentas nuevas (`seed_starter_training`).
+En el diario: «Repetir del día anterior» y corregir una foto hablando con la IA.
+
 Chat para registrar comidas («Contar lo que he comido» en el diario): se describe
 lo que se ha comido, se corrige en la conversación y se revisa antes de guardar
 (origen `chat_ai`). Comparte el límite diario de IA con fotos y dieta. Migración y
