@@ -78,7 +78,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
             Text('Exercise Progress', style: context.textStyles.titleLarge?.semiBold),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<String>(
-              value: _selectedExerciseId,
+              key: ValueKey(_selectedExerciseId),
+              initialValue: _selectedExerciseId,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Select Exercise',
@@ -276,7 +277,8 @@ class ProgressFiltersBar extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
-          value: selectedSessionTypeId,
+          key: ValueKey(selectedSessionTypeId),
+          initialValue: selectedSessionTypeId,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Session'),
           items: items,

@@ -1,7 +1,8 @@
 # lift_cycle
 
-App de Flutter para registrar entrenamientos de fuerza. Está publicada en la
-App Store, con app de Apple Watch. El histórico de entrenos se espeja a
+App de Flutter para registrar entrenamientos de fuerza y alimentación. Se
+distribuye por TestFlight (aún no está en la App Store) y no tiene app de Apple
+Watch: el proyecto iOS sólo contiene el target Runner. El histórico de entrenos se espeja a
 newasana por un sync diario, así que los ids y las unidades que salen de aquí
 los consume otro sistema.
 
@@ -30,22 +31,22 @@ lado para responderte en tiempo real. Reglas:
 
 `dart format .` reescribiría 32 de los 35 ficheros: este repo nunca ha pasado
 por el formateador. Hacerlo dentro de tu tarea convertiría un cambio de diez
-líneas en un diff ilegible que nadie puede revisar. Usa `make format`, que
-formatea sólo lo que has tocado tú.
+líneas en un diff ilegible que nadie puede revisar. Ojo: `make format` formatea
+los ficheros *enteros* que has tocado, no sólo tus líneas. Si tocas un fichero
+grande sin formatear, no lo uses: revisa `git diff --stat` antes de commitear.
 
 Si crees que el repo entero debería formatearse, dilo en `notes`. Es una tarea
 en sí misma, y de las que conviene hacer solas.
 
-### `make check` es una puerta floja, y lo sabes
+### `make check`
 
-Sólo comprueba que no haya errores del analizador. Los 21 avisos que hay en
-main son de antes y no son tuyos; la versión estricta (`make lint`) sale en
-rojo. Y **no hay ni un test en el repo**: si tu cambio se puede probar con uno,
-créalo en `test/` — `make check` los ejecuta en cuanto ese directorio exista, y
-a partir de ahí la puerta protege a todo el mundo.
+Ejecuta el analizador sin tolerar avisos (main está a cero desde el 25/09/2026)
+y todos los tests de `test/`. Si tu cambio se puede probar con uno, añádelo ahí.
+Los tests de base de datos (`scripts/test_database.sh`) necesitan Docker y van
+aparte.
 
-Como la verificación automática da para poco, el `summary` importa más aquí que
-en otros repos: escribe qué abrir en la app y qué debería pasar.
+Los tests no cubren la app en un iPhone real, así que el `summary` sigue
+importando: escribe qué abrir en la app y qué debería pasar.
 
 ### Nada de builds ni de subir a las tiendas
 

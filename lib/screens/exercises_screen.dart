@@ -218,7 +218,7 @@ class _ExerciseListTile extends StatelessWidget {
                       );
                     } else if (action == _ExerciseRowAction.delete) {
                       final ok = await _confirmDelete(context);
-                      if (!ok) return;
+                      if (!ok || !context.mounted) return;
                       await _delete(context, userId: userId);
                     }
                   },
@@ -450,7 +450,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
       showDragHandle: true,
       builder: (_) => _ConfirmDeleteSheet(title: 'Eliminar "${widget.existing!.name}"?'),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
     setState(() => _saving = true);
     try {

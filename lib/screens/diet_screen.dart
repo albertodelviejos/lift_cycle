@@ -37,10 +37,11 @@ class _DietScreenState extends State<DietScreen> {
             await NutritionTargetService.refresh(
                 user, context.read<BodyMetricsService>());
           } catch (_) {
-            if (mounted)
+            if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                   content: Text(
                       'No se pudo revisar el objetivo. Se conserva el anterior.')));
+            }
           }
         }
       }

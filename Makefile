@@ -9,23 +9,16 @@
 setup:
 	flutter pub get
 
-# La puerta que el agente tiene que pasar antes de entregar.
-#
-# `--no-fatal-infos --no-fatal-warnings` no es dejadez: main arrastra 21
-# avisos del analizador (16 info, 5 warning) desde antes de todo esto. Con la
-# versión estricta, ningún run podría pasar nunca, y un agente al que se le
-# pide ponerlo en verde acabará tocando veintiún sitios que no son su tarea.
-# Lo que sí corta el paso es un error de verdad, que es lo que importa.
-#
-# Los tests se ejecutan sólo si existen. Hoy este repo no tiene ninguno, así
-# que esta puerta es floja y conviene decirlo en voz alta. En cuanto alguien
-# escriba el primero, `make check` se vuelve exigente sin tocar nada.
+# La puerta que el agente tiene que pasar antes de entregar. El analizador
+# está a cero avisos desde el 25/09/2026, así que cualquier aviso nuevo corta
+# el paso: es más barato arreglarlo al introducirlo que acumularlo.
 check:
-	flutter analyze --no-fatal-infos --no-fatal-warnings
+	flutter analyze --fatal-infos
 	@if [ -d test ]; then flutter test; \
 	 else echo "Sin directorio test/: no hay nada que ejecutar. La puerta es floja."; fi
 
-# La versión estricta, para mirarla a mano. Hoy sale en rojo.
+# Además del analizador, comprueba el formato de todo el repo. Hoy sale en rojo
+# porque la mayoría de ficheros nunca pasó por el formateador.
 lint:
 	flutter analyze --fatal-infos
 	dart format --set-exit-if-changed --output=none .

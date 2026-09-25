@@ -61,6 +61,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       final userService = context.read<UserService>();
       final programService = context.read<ProgramService>();
       final workoutService = context.read<WorkoutService>();
+      final exerciseService = context.read<ExerciseService>();
 
       final user = userService.currentUser;
       if (user == null) {
@@ -85,7 +86,6 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       // and should not be user-editable in the workout view.
       _exerciseSets.clear();
       _exerciseSetHints.clear();
-      final exerciseService = context.read<ExerciseService>();
 
       // The workout view depends on exercise templates being loaded.
       // If the user just logged in, it's possible the services haven't finished
@@ -347,6 +347,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         actions: [
           TextButton(
             onPressed: _isSaving ? null : () async {
+              final workoutService = context.read<WorkoutService>();
               final confirmed = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
@@ -362,12 +363,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                   ],
                 ),
               );
-              if (confirmed == true && mounted) {
+              if (confirmed == true && context.mounted) {
                 // The workout only exists on this phone until it is finished.
-                await context.read<WorkoutService>().clearDraft(
+                await workoutService.clearDraft(
                     _currentWorkout!.userId, _currentWorkout!.sessionTypeId);
                 await RestTimerService.instance.skip();
-                if (mounted) context.pop();
+                if (context.mounted) context.pop();
               }
             },
             child: const Text('Cancel'),

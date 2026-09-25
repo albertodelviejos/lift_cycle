@@ -96,10 +96,14 @@ class _AppInitializerState extends State<AppInitializer>
 
   Future<void> _loadAllForUser(String userId) async {
     try {
+      // Read every service before the first await: the context may change.
       final authManager = context.read<SupabaseAuthManager>();
-      await authManager.userService.loadUser(userId);
       final exercises = context.read<ExerciseService>();
       final programs = context.read<ProgramService>();
+      final workouts = context.read<WorkoutService>();
+      final metrics = context.read<BodyMetricsService>();
+      final streaks = context.read<StreakService>();
+      await authManager.userService.loadUser(userId);
       await exercises.loadExercises(userId);
       await programs.loadPrograms(userId);
       // A brand-new account gets a starter catalog and program (server checks
@@ -115,9 +119,9 @@ class _AppInitializerState extends State<AppInitializer>
           debugPrint('AppInitializer: starter training not created: $e');
         }
       }
-      await context.read<WorkoutService>().loadWorkouts(userId);
-      await context.read<BodyMetricsService>().loadMetrics(userId);
-      await context.read<StreakService>().load(userId);
+      await workouts.loadWorkouts(userId);
+      await metrics.loadMetrics(userId);
+      await streaks.load(userId);
     } catch (e) {
       // Don't block app usage; screens will show their own errors when needed.
       debugPrint('AppInitializer: failed to load data after auth change: $e');

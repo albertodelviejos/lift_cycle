@@ -682,7 +682,7 @@ class RecentWorkoutCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Center(
-                  child: Text(label, style: context.textStyles.titleMedium?.bold?.copyWith(color: theme.colorScheme.onPrimaryContainer)),
+                  child: Text(label, style: context.textStyles.titleMedium?.bold.copyWith(color: theme.colorScheme.onPrimaryContainer)),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),

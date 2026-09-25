@@ -468,7 +468,7 @@ class BodyMetricsService extends ChangeNotifier {
     BodyMetric? candidate;
     for (final m in withWeight) {
       if (!m.date.isAfter(date)) {
-        if (candidate == null || m.date.isAfter(candidate!.date)) candidate = m;
+        if (candidate == null || m.date.isAfter(candidate.date)) candidate = m;
       }
     }
     candidate ??=

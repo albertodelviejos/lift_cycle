@@ -519,8 +519,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   DropdownButtonFormField<String>(
+                    key: ValueKey(_sex),
                     isExpanded: true,
-                    value: (_sex == null || (_sex ?? '').isEmpty) ? null : _sex,
+                    initialValue: (_sex == null || (_sex ?? '').isEmpty) ? null : _sex,
                     decoration: const InputDecoration(
                       labelText: 'Sexo',
                       prefixIcon: Icon(Icons.wc_outlined),
