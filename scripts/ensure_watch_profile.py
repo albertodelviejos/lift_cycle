@@ -4,9 +4,9 @@ Uses the pipeline's App Store Connect API key to register the watch bundle ID
 if needed and to reuse (or create) an App Store profile signed with the same
 distribution certificate as the iPhone app. Writes the .mobileprovision file.
 
-    python3 scripts/ensure_watch_profile.py <distribution.p12 serial> <out.mobileprovision>
+    python3 scripts/ensure_watch_profile.py <distribution.p12> <out.mobileprovision>
 
-Needs APPLE_API_KEY, APPLE_API_ISSUER and APPLE_API_KEY_P8 in the environment
+Needs APPLE_API_KEY, APPLE_API_ISSUER, APPLE_API_KEY_P8 and APPLE_CERT_PASSWORD in the environment
 and the PyJWT + cryptography packages. The key must be allowed to manage
 certificates, identifiers and profiles (Admin, or App Manager with that access).
 """
@@ -56,7 +56,17 @@ def normalize_serial(serial):
     return serial.upper().lstrip('0')
 
 
-def main(serial, out_path):
+def certificate_serial(p12_path):
+    # macOS LibreSSL cannot open modern .p12 files; cryptography can.
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    with open(p12_path, 'rb') as file:
+        _, cert, _ = pkcs12.load_key_and_certificates(
+            file.read(), os.environ['APPLE_CERT_PASSWORD'].encode())
+    return format(cert.serial_number, 'X')
+
+
+def main(p12_path, out_path):
+    serial = certificate_serial(p12_path)
     auth = token()
     found = call('GET', f'/bundleIds?filter[identifier]={WATCH_BUNDLE_ID}&limit=5', auth=auth)
     bundle = next((b for b in found['data']

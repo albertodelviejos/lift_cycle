@@ -47,10 +47,8 @@ else
   # Homebrew's Python refuses global installs (PEP 668): use a throwaway venv.
   python3 -m venv "$signing_dir/venv"
   "$signing_dir/venv/bin/python" -m pip install --quiet --disable-pip-version-check pyjwt cryptography
-  cert_serial=$(openssl pkcs12 -in "$signing_dir/distribution.p12" -passin env:APPLE_CERT_PASSWORD -nokeys 2>/dev/null \
-    | openssl x509 -noout -serial | cut -d= -f2)
-  [[ -n "$cert_serial" ]] || { echo 'Could not read the distribution certificate serial' >&2; exit 1; }
-  "$signing_dir/venv/bin/python" scripts/ensure_watch_profile.py "$cert_serial" "$signing_dir/watch.mobileprovision"
+  "$signing_dir/venv/bin/python" scripts/ensure_watch_profile.py \
+    "$signing_dir/distribution.p12" "$signing_dir/watch.mobileprovision"
 fi
 security cms -D -i "$signing_dir/watch.mobileprovision" > "$signing_dir/watch.plist"
 export WATCH_PROFILE_PLIST="$signing_dir/watch.plist"
