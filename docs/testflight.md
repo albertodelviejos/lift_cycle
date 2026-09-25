@@ -157,3 +157,13 @@ script es idempotente y mantiene fuera del Watch los ajustes de iOS que este
 proyecto define a nivel de proyecto. El workflow `watch-build.yml` compila sin
 firmar para detectar errores de Swift que las comprobaciones de Linux no ven.
 Build firmado verificado el 25/09/2026 (1.8.0 build 24, sin subir).
+
+## Subida 1.8.0 (25)
+
+Chat de comidas, entrenos sin cobertura con borrador y cola, temporizador de
+descanso con notificación, sugerencia de progresión, programa inicial para cuentas
+nuevas, repetir comidas del día anterior, icono propio y la primera app de Apple
+Watch. [Pipeline completado](https://github.com/albertodelviejos/lift_cycle/actions/runs/36148584201):
+`UPLOAD SUCCEEDED`, Delivery UUID f824f4eb-b86f-4716-8eec-9c3fb081e7eb. El build 24
+se firmó pero Apple lo rechazó al subir por faltar las frases de Salud en el
+Info.plist del Watch; nunca llegó a TestFlight.
