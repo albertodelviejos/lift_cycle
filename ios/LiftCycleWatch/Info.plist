@@ -6,5 +6,12 @@
 	     companion app and stop forcing the iOS SDK on every target. -->
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>com.flutterlab.liftcycle</string>
+	<!-- The watch App ID carries the HealthKit capability of the app, so App
+	     Store Connect requires these purpose strings even though the watch app
+	     does not read Health data itself. -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>Lift Cycle reads your weight, body fat, steps, resting energy and active energy from Apple Health to track progress and estimate your daily calorie target.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>This app needs access to write workout data to Health.</string>
 </dict>
 </plist>
