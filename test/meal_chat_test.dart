@@ -111,4 +111,38 @@ void main() {
     expect(find.byType(MealChatScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a photo estimate opens in the chat ready to correct',
+      (tester) async {
+    final capture = _FakeCapture();
+    await tester.pumpWidget(ChangeNotifierProvider<NutritionService>.value(
+      value: _Recorder(),
+      child: MaterialApp(
+        home: MealChatScreen(
+          date: '2026-09-25',
+          service: capture,
+          initialResult: const {
+            'note': 'Plato de arroz.',
+            'items': [
+              {
+                'name': 'Arroz cocido',
+                'unit': 'g',
+                'quantity': 100,
+                'calories': 130,
+                'protein': 2.7,
+                'carbs': 28,
+                'fat': .3
+              }
+            ]
+          },
+        ),
+      ),
+    ));
+    expect(find.textContaining('De la foto he estimado'), findsOneWidget);
+    expect(find.text('Revisar y registrar'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'eran 200 g');
+    await tester.tap(find.byTooltip('Enviar'));
+    await tester.pumpAndSettle();
+    expect(capture.sent.single.map((m) => m['role']), ['assistant', 'user']);
+  });
 }

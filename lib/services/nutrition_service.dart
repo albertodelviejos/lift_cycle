@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
 import 'package:lift_cycle/services/streak_service.dart';
@@ -142,6 +143,25 @@ class NutritionService extends ChangeNotifier {
     await _reload(owner, date);
     await StreakService.instance.refresh(owner);
   }
+
+  /// Entries logged on another day, for repeating a meal.
+  Future<List<NutritionEntry>> entriesOn(String date) async =>
+      (await _all('nutrition_entries', _owner, date: date))
+          .map(NutritionEntry.fromJson)
+          .toList();
+
+  /// Copies entries into the selected day as new rows, keeping their meal.
+  Future<void> repeatEntries(List<NutritionEntry> from) => saveEntries(from
+      .map((e) => NutritionEntry(
+          id: const Uuid().v4(),
+          date: selectedDate,
+          meal: e.meal,
+          name: e.name,
+          unit: e.unit,
+          quantity: e.quantity,
+          nutrients: e.nutrients,
+          source: e.source))
+      .toList());
 
   Future<void> deleteEntry(NutritionEntry entry) async {
     final owner = _owner;

@@ -168,6 +168,61 @@ class _NutritionScreenState extends State<NutritionScreen> {
     }
   }
 
+  Future<void> _repeatYesterday(NutritionService service) async {
+    final yesterday = nutritionDate(_date.subtract(const Duration(days: 1)));
+    List<NutritionEntry> previous;
+    try {
+      previous = await service.entriesOn(yesterday);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo cargar el día anterior.')));
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (previous.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('El día anterior no tiene comidas registradas.')));
+      return;
+    }
+    double kcal(Iterable<NutritionEntry> list) =>
+        list.fold(0.0, (sum, e) => sum + e.nutrients.calories);
+    final choice = await showModalBottomSheet<List<NutritionEntry>>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+                child: ListView(shrinkWrap: true, children: [
+              const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text('Repetir del día anterior')),
+              for (final meal in nutritionMeals)
+                if (previous.any((e) => e.meal == meal))
+                  ListTile(
+                      leading: const Icon(Icons.replay),
+                      title: Text(meal),
+                      subtitle: Text(
+                          '${previous.where((e) => e.meal == meal).map((e) => e.name).join(', ')} · ${_number(kcal(previous.where((e) => e.meal == meal)))} kcal',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                      onTap: () => Navigator.pop(sheet,
+                          previous.where((e) => e.meal == meal).toList())),
+              ListTile(
+                  leading: const Icon(Icons.done_all),
+                  title: const Text('Todo el día'),
+                  subtitle: Text(
+                      '${previous.length} alimentos · ${_number(kcal(previous))} kcal'),
+                  onTap: () => Navigator.pop(sheet, previous)),
+            ])));
+    if (choice == null || !mounted) return;
+    await _run(() => service.repeatEntries(choice));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Añadidos ${choice.length} alimentos. Puedes editarlos si cambió algo.')));
+    }
+  }
+
   Future<void> _chooseDate() async {
     final date = await showDatePicker(
         context: context,
@@ -348,6 +403,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                             date: nutritionDate(_date)))),
                             icon: const Icon(Icons.chat_bubble_outline),
                             label: const Text('Contar lo que he comido')),
+                        TextButton.icon(
+                            onPressed: disabled
+                                ? null
+                                : () => _repeatYesterday(service),
+                            icon: const Icon(Icons.replay),
+                            label: const Text('Repetir del día anterior')),
                         if (service.entries.isEmpty &&
                             !service.isLoading &&
                             service.error == null)

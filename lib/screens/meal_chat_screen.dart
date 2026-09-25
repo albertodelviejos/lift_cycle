@@ -7,7 +7,11 @@ import 'package:lift_cycle/services/nutrition_capture_service.dart';
 class MealChatScreen extends StatefulWidget {
   final String date;
   final NutritionCaptureService? service;
-  const MealChatScreen({super.key, required this.date, this.service});
+
+  /// A photo estimate to refine by chatting ("eran 200 g", "quita el pan").
+  final Map<String, dynamic>? initialResult;
+  const MealChatScreen(
+      {super.key, required this.date, this.service, this.initialResult});
   @override
   State<MealChatScreen> createState() => _MealChatScreenState();
 }
@@ -27,6 +31,25 @@ class _MealChatScreenState extends State<MealChatScreen> {
     'He comido lentejas con chorizo y una manzana',
     'De merienda un yogur griego y un puñado de nueces',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialResult;
+    if (initial != null) {
+      final items = (initial['items'] as List).map((raw) {
+        final item = raw as Map;
+        return '${item['name']} (${item['quantity']} ${item['unit']})';
+      }).join(', ');
+      final note = (initial['note'] as String? ?? '').trim();
+      final text = 'De la foto he estimado: $items. $note';
+      _messages.add({
+        'role': 'assistant',
+        'text': text.length > 1900 ? text.substring(0, 1900) : text
+      });
+      _result = initial;
+    }
+  }
 
   @override
   void dispose() {
@@ -165,7 +188,7 @@ class _MealChatScreenState extends State<MealChatScreen> {
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
                 const Text(
-                    'Cuanto más detalle (cantidades, cómo estaba cocinado), mejor la estimación. Tu mensaje se envía a OpenAI para interpretarlo y siempre revisas antes de guardar.'),
+                    'Cuanto más detalle (cantidades, cómo estaba cocinado), mejor la estimación. También puedes dictarlo con el micrófono del teclado. Tu mensaje se envía a OpenAI para interpretarlo y siempre revisas antes de guardar.'),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final example in _examples)

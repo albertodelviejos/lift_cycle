@@ -362,6 +362,33 @@ class _NutritionAiReviewState extends State<NutritionAiReview> {
                             ? null
                             : () => setState(() => _items.removeAt(e.key)),
                         icon: const Icon(Icons.close))))),
+            if (widget.source != 'chat_ai')
+              TextButton.icon(
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final saved = await Navigator.push<bool>(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => MealChatScreen(
+                                          date: widget.date,
+                                          initialResult: {
+                                            ...widget.result,
+                                            'items': _items
+                                                .map((e) => {
+                                                      'name': e.name,
+                                                      'unit': e.unit,
+                                                      'quantity': e.quantity,
+                                                      ...e.nutrients.toJson(),
+                                                    })
+                                                .toList(),
+                                          })));
+                          if (saved == true && context.mounted) {
+                            Navigator.pop(context, true);
+                          }
+                        },
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  label: const Text('Corregir hablando con la IA')),
             TextButton.icon(
                 onPressed: _saving
                     ? null
