@@ -39,3 +39,5 @@ psql_local < test/meal_planning_integrity.sql
 psql_local < test/diet_integrity.sql
 
 psql_local < test/nutrition_target_integrity.sql
+
+psql_local < test/training_offline_integrity.sql

@@ -36,8 +36,30 @@ class HistoryScreen extends StatelessWidget {
     }
     final workoutDayKeys = workoutsByDay.keys.toSet();
 
+    final pending = workoutService.pendingCount;
     return Scaffold(
-      appBar: AppBar(title: const Text('History')),
+      appBar: AppBar(
+        title: const Text('History'),
+        bottom: pending == 0 && workoutService.syncError == null
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(44),
+                child: Material(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.cloud_upload_outlined),
+                    title: Text(workoutService.syncError ??
+                        '$pending workout${pending == 1 ? '' : 's'} saved on this phone, waiting for connection'),
+                    trailing: currentUser == null
+                        ? null
+                        : TextButton(
+                            onPressed: () => workoutService.syncPending(currentUser.id),
+                            child: const Text('Retry')),
+                  ),
+                ),
+              ),
+      ),
       body: workouts.isEmpty
           ? Center(
               child: Column(

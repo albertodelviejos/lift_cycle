@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:lift_cycle/models/set_log.dart';
+import 'package:lift_cycle/models/workout_log.dart';
 import 'package:lift_cycle/services/workout_service.dart';
 import 'package:lift_cycle/services/nutrition_service.dart';
 import 'package:lift_cycle/supabase/supabase_config.dart';
@@ -19,7 +20,9 @@ void main() {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       await handle(request);
-      await request.response.close();
+      try {
+        await request.response.close();
+      } catch (_) {} // The handler may drop the connection on purpose.
     });
     await Supabase.initialize(
       url: 'http://127.0.0.1:${server.port}',
@@ -118,7 +121,7 @@ void main() {
   });
 
   test(
-      'workout retry uses a single RPC and refreshes without duplicate cached sets',
+      'finished workout is sent once per attempt and retries do not duplicate sets',
       () async {
     final now = DateTime.utc(2026, 9, 23);
     final set = SetLog(
@@ -130,43 +133,124 @@ void main() {
         reps: 8,
         createdAt: now,
         updatedAt: now);
+    final workout = WorkoutLog(
+        id: 'workout',
+        userId: 'user',
+        sessionTypeId: 'session',
+        programId: 'program',
+        startTime: now,
+        isCompleted: false,
+        createdAt: now,
+        updatedAt: now);
     final service = WorkoutService();
     var rpcCalls = 0;
     handle = (request) async {
       request.response.headers.contentType = ContentType.json;
-      switch (request.uri.path) {
-        case '/rest/v1/rpc/complete_workout':
-          rpcCalls++;
-          final payload = jsonDecode(await utf8.decoder.bind(request).join());
-          expect(payload['p_sets'], [set.toJson()]);
-          expect(payload['p_use_kg'], true);
-          expect(payload['p_workout_id'], 'workout');
-          request.response.write('null');
-        case '/rest/v1/workout_logs':
-          request.response.write(jsonEncode({
-            'id': 'workout',
-            'user_id': 'user',
-            'session_type_id': 'session',
-            'program_id': 'program',
-            'start_time': now.toIso8601String(),
-            'end_time': now.toIso8601String(),
-            'is_completed': true,
-            'created_at': now.toIso8601String(),
-            'updated_at': now.toIso8601String(),
-          }));
-        case '/rest/v1/set_logs':
-          expect(request.method, 'GET');
-          request.response.write(jsonEncode([set.toJson()]));
-        default:
-          fail('Unexpected request ${request.method} ${request.uri}');
-      }
+      expect(request.uri.path, '/rest/v1/rpc/save_workout');
+      rpcCalls++;
+      final payload = jsonDecode(await utf8.decoder.bind(request).join());
+      expect(payload['p_sets'], [set.toJson()]);
+      expect(payload['p_use_kg'], true);
+      expect(payload['p_workout_id'], 'workout');
+      expect(payload['p_session_type_id'], 'session');
+      expect(payload.containsKey('user_id'), isFalse);
+      request.response.write('null');
     };
-    await service.completeWorkout('workout', sets: [set], useKg: true);
-    await service.completeWorkout('workout', sets: [set], useKg: true);
+    expect(await service.completeWorkout(workout, sets: [set], useKg: true),
+        isTrue);
+    expect(await service.completeWorkout(workout, sets: [set], useKg: true),
+        isTrue);
     expect(rpcCalls, 2);
     expect(service.setLogs.map((s) => s.id), ['set']);
+    expect(service.workoutLogs.single.isCompleted, isTrue);
+    expect(service.pendingCount, 0);
     service.dispose();
   });
+
+  test(
+      'without connection the workout is queued, kept in history and synced later',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime.utc(2026, 9, 23);
+    final set = SetLog(
+        id: 'offline-set',
+        workoutLogId: 'offline',
+        exerciseId: 'exercise',
+        setNumber: 1,
+        weight: 80,
+        reps: 5,
+        createdAt: now,
+        updatedAt: now);
+    final workout = WorkoutLog(
+        id: 'offline',
+        userId: 'user',
+        sessionTypeId: 'session',
+        programId: 'program',
+        startTime: now,
+        isCompleted: false,
+        createdAt: now,
+        updatedAt: now);
+    var online = false;
+    var saved = 0;
+    handle = (request) async {
+      if (!online) {
+        (await request.response.detachSocket()).destroy();
+        return;
+      }
+      expect(request.uri.path, '/rest/v1/rpc/save_workout');
+      saved++;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('null');
+    };
+    final service = WorkoutService();
+    expect(await service.completeWorkout(workout, sets: [set], useKg: true),
+        isFalse);
+    expect(service.pendingCount, 1);
+    expect(service.workoutLogs.single.id, 'offline');
+
+    // A fresh app start still knows about the queued workout.
+    final restarted = WorkoutService();
+    await restarted.syncPending('user');
+    expect(restarted.pendingCount, 1);
+    expect(saved, 0);
+
+    online = true;
+    await restarted.syncPending('user');
+    expect(saved, 1);
+    expect(restarted.pendingCount, 0);
+    service.dispose();
+    restarted.dispose();
+  });
+
+  test('server rejections are not queued as if offline', () async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime.utc(2026, 9, 23);
+    handle = (request) async {
+      request.response.statusCode = 400;
+      request.response.headers.contentType = ContentType.json;
+      request.response
+          .write(jsonEncode({'message': 'units_changed', 'code': 'P0001'}));
+    };
+    final service = WorkoutService();
+    await expectLater(
+        service.completeWorkout(
+            WorkoutLog(
+                id: 'w',
+                userId: 'user',
+                sessionTypeId: 's',
+                programId: 'p',
+                startTime: now,
+                isCompleted: false,
+                createdAt: now,
+                updatedAt: now),
+            sets: [],
+            useKg: false),
+        throwsA(isA<PostgrestException>()));
+    expect(service.pendingCount, 0);
+    expect(service.workoutLogs, isEmpty);
+    service.dispose();
+  });
+
   test('nutrition paginates foods and ignores responses after logout',
       () async {
     final foods = List.generate(

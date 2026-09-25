@@ -7,6 +7,7 @@ import 'package:lift_cycle/services/user_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
+import 'package:lift_cycle/services/rest_timer_service.dart';
 import 'package:lift_cycle/models/workout_log.dart';
 import 'package:lift_cycle/models/set_log.dart';
 import 'package:lift_cycle/theme.dart';
@@ -73,9 +74,11 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
 
       debugPrint('WorkoutSessionScreen: starting workout for sessionTypeId=${session.id} programId=${session.programId}');
 
-      final workout = await workoutService
-          .startWorkout(userId: user.id, sessionTypeId: session.id, programId: session.programId)
-          .timeout(const Duration(seconds: 20));
+      // Resume an unfinished session of this type (app closed, battery died...).
+      final draft = await workoutService.loadDraft(user.id, session.id);
+      final workout = draft?.workout ??
+          await workoutService.startWorkout(
+              userId: user.id, sessionTypeId: session.id, programId: session.programId);
 
       // Pre-populate set rows.
       // Rule: the number of sets comes from the Exercise template (warmup + working)
@@ -141,7 +144,9 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           base[i] = base[i].copyWith(setNumber: i + 1);
         }
 
-        _exerciseSets[exercise.id] = base;
+        final saved = draft?.sets[exercise.id];
+        _exerciseSets[exercise.id] =
+            saved != null && saved.length == base.length ? saved : base;
         _exerciseSetHints[exercise.id] = hints;
       }
 
@@ -159,6 +164,10 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         _isLoading = false;
         _loadError = null;
       });
+      if (draft != null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Unfinished session restored.')));
+      }
     } catch (e, st) {
       debugPrint('WorkoutSessionScreen: failed to initialize workout: $e');
       debugPrint('$st');
@@ -209,13 +218,17 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     if (!mounted || _isSaving) return;
     setState(() => _isSaving = true);
     try {
-      await workoutService.completeWorkout(
-        _currentWorkout!.id, sets: validSets, useKg: _workoutUsesKg,
+      final synced = await workoutService.completeWorkout(
+        _currentWorkout!, sets: validSets, useKg: _workoutUsesKg,
       );
+      await workoutService.clearDraft(_currentWorkout!.userId, _currentWorkout!.sessionTypeId);
+      await RestTimerService.instance.skip();
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Workout completed! 🎉')),
+        SnackBar(content: Text(synced
+            ? 'Workout completed! 🎉'
+            : 'Workout saved on this phone. It will upload when you are back online.')),
       );
       context.go('/');
     } catch (e, st) {
@@ -232,14 +245,28 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     }
   }
 
+  static bool _done(SetLog s) => s.weight > 0 && s.weight.isFinite && s.reps > 0;
+
   void _updateSet(String exerciseId, SetLog updatedSet) {
+    SetLog? previous;
     setState(() {
       final sets = _exerciseSets[exerciseId] ?? [];
       final index = sets.indexWhere((s) => s.id == updatedSet.id);
       if (index != -1) {
+        previous = sets[index];
         sets[index] = updatedSet;
       }
     });
+    final workout = _currentWorkout;
+    if (workout != null) {
+      context.read<WorkoutService>().saveDraft(workout, _exerciseSets);
+    }
+    // Start resting the moment a set gets both weight and reps.
+    if (previous != null && !_done(previous!) && _done(updatedSet)) {
+      final exercise = context.read<ExerciseService>().getExercisesByIds([exerciseId]).firstOrNull;
+      final seconds = updatedSet.restSeconds ?? exercise?.restSeconds ?? 0;
+      RestTimerService.instance.start(seconds, exercise: exercise?.name ?? '');
+    }
   }
 
   @override
@@ -336,7 +363,10 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                 ),
               );
               if (confirmed == true && mounted) {
-                await context.read<WorkoutService>().deleteWorkout(_currentWorkout!.id);
+                // The workout only exists on this phone until it is finished.
+                await context.read<WorkoutService>().clearDraft(
+                    _currentWorkout!.userId, _currentWorkout!.sessionTypeId);
+                await RestTimerService.instance.skip();
                 if (mounted) context.pop();
               }
             },
@@ -375,6 +405,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const RestTimerBar(),
               Row(children: [
                 Expanded(child: Text('Session progress', style: context.textStyles.labelMedium)),
                 Text('$entered / ${allSets.length} sets entered',
@@ -551,6 +582,7 @@ class ExerciseBlock extends StatelessWidget {
                 final index = entry.key;
                 final set = entry.value;
                 final hint = index < setHints.length ? setHints[index] : null;
+                final isWarmup = warmup > 0 && (index + 1) <= warmup;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: SetRow(
@@ -558,7 +590,12 @@ class ExerciseBlock extends StatelessWidget {
                     set: set,
                     hintSet: hint,
                     onUpdate: onUpdateSet,
-                    isWarmup: warmup > 0 && (index + 1) <= warmup,
+                    isWarmup: isWarmup,
+                    suggestedWeight: isWarmup ? null : suggestedWeight(
+                      previousWorking: setHints.skip(warmup).whereType<SetLog>().toList(),
+                      repsMax: exercise.repsMax as int?,
+                      useKg: context.watch<UserService>().currentUser?.useKg != false,
+                    ),
                   ),
                 );
               }),
@@ -570,12 +607,26 @@ class ExerciseBlock extends StatelessWidget {
   }
 }
 
+/// Double progression: when every working set last time reached the top of
+/// the rep range, suggest the next weight step. Otherwise keep the weight.
+double? suggestedWeight({
+  required List<SetLog> previousWorking,
+  required int? repsMax,
+  required bool useKg,
+}) {
+  if (repsMax == null || repsMax <= 0 || previousWorking.isEmpty) return null;
+  if (previousWorking.any((s) => s.weight <= 0 || s.reps < repsMax)) return null;
+  final top = previousWorking.map((s) => s.weight).reduce((a, b) => a > b ? a : b);
+  return top + (useKg ? 2.5 : 5);
+}
+
 class SetRow extends StatefulWidget {
   final int setNumber;
   final SetLog set;
   final SetLog? hintSet;
   final Function(SetLog) onUpdate;
   final bool isWarmup;
+  final double? suggestedWeight;
 
   const SetRow({
     super.key,
@@ -584,6 +635,7 @@ class SetRow extends StatefulWidget {
     required this.hintSet,
     required this.onUpdate,
     required this.isWarmup,
+    this.suggestedWeight,
   });
 
   @override
@@ -694,6 +746,16 @@ class _SetRowState extends State<SetRow> {
             if (hasValues) Icon(Icons.check_circle_rounded, size: 16, color: cs.primary),
           ]),
         ),
+        if (widget.suggestedWeight != null) Padding(
+          padding: const EdgeInsets.only(top: 4, left: 36),
+          child: Row(children: [
+            Icon(Icons.trending_up_rounded, size: 13, color: cs.primary),
+            const SizedBox(width: 5),
+            Expanded(child: Text(
+              'You hit the top of the range: try ${widget.suggestedWeight! % 1 == 0 ? widget.suggestedWeight!.toInt() : widget.suggestedWeight}',
+              style: context.textStyles.labelSmall?.copyWith(color: cs.primary, fontFeatures: metricFigures))),
+          ]),
+        ),
       ]),
     );
   }
@@ -792,4 +854,46 @@ class _KeyValueRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Countdown shown above "Finish session" while resting between sets.
+class RestTimerBar extends StatelessWidget {
+  const RestTimerBar({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: RestTimerService.instance,
+      builder: (context, _) {
+        final timer = RestTimerService.instance;
+        if (!timer.running) return const SizedBox.shrink();
+        final left = timer.remaining;
+        final cs = Theme.of(context).colorScheme;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+            decoration: BoxDecoration(
+                color: cs.secondaryContainer,
+                borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Icon(Icons.timer_outlined, color: cs.onSecondaryContainer),
+              const SizedBox(width: 10),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Rest ${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')}',
+                      style: context.textStyles.titleMedium?.copyWith(
+                          fontFeatures: metricFigures, color: cs.onSecondaryContainer)),
+                  const SizedBox(height: 4),
+                  LinearProgressIndicator(
+                      value: timer.total == 0 ? 0 : 1 - left / timer.total,
+                      minHeight: 3, borderRadius: BorderRadius.circular(3)),
+                ],
+              )),
+              TextButton(onPressed: () => timer.add(30), child: const Text('+30s')),
+              TextButton(onPressed: timer.skip, child: const Text('Skip')),
+            ]),
+          ),
+        );
+      });
 }

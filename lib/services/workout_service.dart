@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+import 'package:uuid/uuid.dart';
 import 'package:lift_cycle/models/program.dart';
 import 'package:lift_cycle/models/workout_log.dart';
 import 'package:lift_cycle/models/set_log.dart';
@@ -11,6 +15,15 @@ class WorkoutService extends ChangeNotifier {
   List<WorkoutLog> _workoutLogs = [];
   List<SetLog> _setLogs = [];
   bool _isLoading = false;
+
+  static const _pendingKey = 'pending_workouts_v1';
+  // Finished workouts waiting for a connection, oldest first.
+  List<Map<String, dynamic>> _pending = [];
+  String? _syncError;
+  bool _syncing = false;
+
+  int get pendingCount => _pending.length;
+  String? get syncError => _syncError;
 
   List<WorkoutLog> get workoutLogs => _workoutLogs;
   List<SetLog> get setLogs => _setLogs;
@@ -26,6 +39,7 @@ class WorkoutService extends ChangeNotifier {
   Future<void> loadWorkouts(String userId) async {
     _isLoading = true;
     notifyListeners();
+    await syncPending(userId);
 
     try {
       debugPrint('WorkoutService: loading workouts for userId=$userId');
@@ -66,63 +80,226 @@ class WorkoutService extends ChangeNotifier {
       _workoutLogs = [];
       _setLogs = [];
     } finally {
+      // Workouts still waiting for a connection belong in history too.
+      for (final payload in _pending.where((p) => p['user_id'] == userId)) {
+        if (_workoutLogs.every((w) => w.id != payload['p_workout_id'])) {
+          _showLocally(payload);
+        }
+      }
       _isLoading = false;
       notifyListeners();
     }
   }
 
+  /// Creates the workout on the phone only. Nothing reaches the server until
+  /// it is finished, so a gym without signal never blocks a session.
   Future<WorkoutLog> startWorkout({
     required String userId,
     required String sessionTypeId,
     required String programId,
   }) async {
-    try {
-      final now = DateTime.now();
-      final workout = WorkoutLog(
-        id: '',
-        userId: userId,
-        sessionTypeId: sessionTypeId,
-        programId: programId,
-        startTime: now,
-        isCompleted: false,
-        createdAt: now,
-        updatedAt: now,
-      );
-
-      final results = await SupabaseService.insert('workout_logs', workout.toJson());
-      final created = WorkoutLog.fromJson(results.first);
-      _workoutLogs.insert(0, created);
-      notifyListeners();
-      return created;
-    } catch (e) {
-      debugPrint('Failed to start workout: $e');
-      rethrow;
-    }
+    final now = DateTime.now();
+    return WorkoutLog(
+      id: const Uuid().v4(),
+      userId: userId,
+      sessionTypeId: sessionTypeId,
+      programId: programId,
+      startTime: now,
+      isCompleted: false,
+      createdAt: now,
+      updatedAt: now,
+    );
   }
 
-  Future<void> completeWorkout(String workoutId, {
+  /// Returns true when saved on the server, false when it was queued on the
+  /// phone because there is no connection. Server validation errors throw.
+  Future<bool> completeWorkout(
+    WorkoutLog workout, {
     required List<SetLog> sets,
     required bool useKg,
   }) async {
-    await SupabaseConfig.client.rpc('complete_workout', params: {
-      'p_workout_id': workoutId,
+    final payload = <String, dynamic>{
+      'user_id': workout.userId,
+      'p_workout_id': workout.id,
+      'p_session_type_id': workout.sessionTypeId,
+      'p_program_id': workout.programId,
+      'p_start': workout.startTime.toUtc().toIso8601String(),
+      'p_end': DateTime.now().toUtc().toIso8601String(),
       'p_sets': sets.map((s) => s.toJson()).toList(),
       'p_use_kg': useKg,
-    });
-    // Reload the server result, including its authoritative completion time.
-    final data = await SupabaseService.selectSingle('workout_logs', filters: {'id': workoutId});
-    if (data == null) throw StateError('Workout not found');
-    final index = _workoutLogs.indexWhere((w) => w.id == workoutId);
-    if (index != -1) _workoutLogs[index] = WorkoutLog.fromJson(data);
-    final savedSets = await SupabaseService.select('set_logs', filters: {'workout_log_id': workoutId});
-    _setLogs.removeWhere((s) => s.workoutLogId == workoutId);
-    _setLogs.addAll(savedSets.map(SetLog.fromJson));
+    };
+    // Show it in history right away; the server copy replaces it on reload.
+    _showLocally(payload);
+    try {
+      await _send(payload);
+    } catch (e) {
+      if (!isConnectionError(e)) {
+        _removeLocal(workout.id);
+        rethrow;
+      }
+      _pending.add(payload);
+      await _savePending();
+      notifyListeners();
+      return false;
+    }
+    await _afterSync(workout.userId);
+    return true;
+  }
+
+  static String _draftKey(String userId, String sessionTypeId) =>
+      'workout_draft_v1:$userId:$sessionTypeId';
+
+  /// Keeps the session in progress on the phone after every change, so closing
+  /// the app or losing battery mid-workout does not lose entered sets.
+  Future<void> saveDraft(WorkoutLog workout, Map<String, List<SetLog>> sets) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+        _draftKey(workout.userId, workout.sessionTypeId),
+        jsonEncode({
+          'workout': {...workout.toJson(), 'start_time': workout.startTime.toUtc().toIso8601String()},
+          'sets': sets.map((k, v) => MapEntry(k, v.map((s) => s.toJson()).toList())),
+        }));
+  }
+
+  /// A draft younger than 12 hours for this session, if any.
+  Future<({WorkoutLog workout, Map<String, List<SetLog>> sets})?> loadDraft(
+      String userId, String sessionTypeId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_draftKey(userId, sessionTypeId));
+    if (raw == null) return null;
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final w = WorkoutLog.fromJson(Map<String, dynamic>.from(data['workout'] as Map));
+      final workout = w.copyWith(startTime: w.startTime.toLocal());
+      if (DateTime.now().difference(workout.startTime) > const Duration(hours: 12)) {
+        await clearDraft(userId, sessionTypeId);
+        return null;
+      }
+      final sets = (data['sets'] as Map).map((k, v) => MapEntry(
+          k as String,
+          (v as List)
+              .map((e) => SetLog.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()));
+      return (workout: workout, sets: sets);
+    } catch (e) {
+      debugPrint('Discarding unreadable workout draft: $e');
+      await clearDraft(userId, sessionTypeId);
+      return null;
+    }
+  }
+
+  Future<void> clearDraft(String userId, String sessionTypeId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_draftKey(userId, sessionTypeId));
+  }
+
+  /// Anything that is not an answer from the server is treated as "no connection".
+  static bool isConnectionError(Object e) => e is! PostgrestException;
+
+  Future<void> _send(Map<String, dynamic> payload) async {
+    final params = Map<String, dynamic>.from(payload)..remove('user_id');
+    await SupabaseConfig.client
+        .rpc('save_workout', params: params)
+        .timeout(const Duration(seconds: 20));
+  }
+
+  void _showLocally(Map<String, dynamic> payload) {
+    final id = payload['p_workout_id'] as String;
+    final now = DateTime.now();
+    _removeLocal(id);
+    _workoutLogs.insert(
+        0,
+        WorkoutLog(
+          id: id,
+          userId: payload['user_id'] as String,
+          sessionTypeId: payload['p_session_type_id'] as String,
+          programId: payload['p_program_id'] as String,
+          startTime: DateTime.parse(payload['p_start'] as String).toLocal(),
+          endTime: DateTime.parse(payload['p_end'] as String).toLocal(),
+          isCompleted: true,
+          createdAt: now,
+          updatedAt: now,
+        ));
+    _setLogs.addAll((payload['p_sets'] as List)
+        .map((raw) => SetLog.fromJson(Map<String, dynamic>.from(raw as Map))));
     notifyListeners();
-    final userId = SupabaseConfig.auth.currentUser?.id;
-    if (userId != null) await StreakService.instance.refresh(userId);
+  }
+
+  void _removeLocal(String workoutId) {
+    _workoutLogs.removeWhere((w) => w.id == workoutId);
+    _setLogs.removeWhere((s) => s.workoutLogId == workoutId);
+  }
+
+  Future<void> _afterSync(String userId) async {
+    notifyListeners();
+    if (SupabaseConfig.auth.currentUser?.id != userId) return;
+    try {
+      await StreakService.instance.refresh(userId);
+    } catch (e) {
+      debugPrint('Streak refresh failed: $e');
+    }
+  }
+
+  Future<void> _loadPending() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_pendingKey);
+    _pending = raw == null
+        ? []
+        : (jsonDecode(raw) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+  }
+
+  Future<void> _savePending() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pendingKey, jsonEncode(_pending));
+  }
+
+  /// Uploads queued workouts for this user. Safe to call often: the server
+  /// ignores a workout it already has.
+  Future<void> syncPending(String userId) async {
+    if (_syncing) return;
+    _syncing = true;
+    try {
+      await _loadPending();
+      var changed = false;
+      for (final payload in List.of(_pending)) {
+        if (payload['user_id'] != userId) continue;
+        try {
+          await _send(payload);
+          _pending.remove(payload);
+          _syncError = null;
+          changed = true;
+        } catch (e) {
+          if (isConnectionError(e)) break;
+          // The server rejected it (for example, the session was deleted).
+          // Keep it so nothing is lost silently, and tell the user.
+          _syncError =
+              'Un entreno guardado en el móvil no se pudo subir. Revisa la sesión o los ejercicios.';
+          debugPrint('Pending workout rejected: $e');
+        }
+      }
+      if (changed) {
+        await _savePending();
+        await _afterSync(userId);
+      }
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
   }
 
   Future<void> deleteWorkout(String workoutId) async {
+    await _loadPending();
+    final before = _pending.length;
+    _pending.removeWhere((p) => p['p_workout_id'] == workoutId);
+    if (_pending.length != before) {
+      // Never reached the server: deleting it is purely local.
+      await _savePending();
+      _removeLocal(workoutId);
+      notifyListeners();
+      return;
+    }
     try {
       await SupabaseService.delete('set_logs', filters: {'workout_log_id': workoutId});
       await SupabaseService.delete('workout_logs', filters: {'id': workoutId});

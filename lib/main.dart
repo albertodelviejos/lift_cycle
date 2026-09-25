@@ -47,13 +47,15 @@ class AppInitializer extends StatefulWidget {
   State<AppInitializer> createState() => _AppInitializerState();
 }
 
-class _AppInitializerState extends State<AppInitializer> {
+class _AppInitializerState extends State<AppInitializer>
+    with WidgetsBindingObserver {
   bool _isInitialized = false;
   StreamSubscription<dynamic>? _authSub;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initializeApp();
 
     // Keep app data in sync with auth state changes (login/logout) without
@@ -77,7 +79,17 @@ class _AppInitializerState extends State<AppInitializer> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the gym: upload workouts that were finished without signal.
+    final userId = SupabaseConfig.auth.currentUser?.id;
+    if (state == AppLifecycleState.resumed && userId != null) {
+      context.read<WorkoutService>().syncPending(userId);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authSub?.cancel();
     super.dispose();
   }
@@ -86,8 +98,23 @@ class _AppInitializerState extends State<AppInitializer> {
     try {
       final authManager = context.read<SupabaseAuthManager>();
       await authManager.userService.loadUser(userId);
-      await context.read<ExerciseService>().loadExercises(userId);
-      await context.read<ProgramService>().loadPrograms(userId);
+      final exercises = context.read<ExerciseService>();
+      final programs = context.read<ProgramService>();
+      await exercises.loadExercises(userId);
+      await programs.loadPrograms(userId);
+      // A brand-new account gets a starter catalog and program (server checks
+      // that the account is really empty, so this is safe to call every time).
+      if (exercises.exercises.isEmpty && programs.programs.isEmpty) {
+        try {
+          final seeded = await SupabaseConfig.client.rpc('seed_starter_training');
+          if (seeded == true) {
+            await exercises.loadExercises(userId);
+            await programs.loadPrograms(userId);
+          }
+        } catch (e) {
+          debugPrint('AppInitializer: starter training not created: $e');
+        }
+      }
       await context.read<WorkoutService>().loadWorkouts(userId);
       await context.read<BodyMetricsService>().loadMetrics(userId);
       await context.read<StreakService>().load(userId);
