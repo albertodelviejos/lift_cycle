@@ -26,10 +26,36 @@ def ensure_info_plist(project, target)
   changed
 end
 
+# This project sets iOS-only values at project level (supported platforms,
+# Flutter bridging header, search paths, -framework Flutter). The watch target
+# must not inherit them.
+WATCH_OVERRIDES = {
+  'SUPPORTED_PLATFORMS' => 'watchos watchsimulator',
+  'SWIFT_OBJC_BRIDGING_HEADER' => '',
+  'OTHER_LDFLAGS' => '',
+  'FRAMEWORK_SEARCH_PATHS' => '',
+  'HEADER_SEARCH_PATHS' => '',
+  'LD_RUNPATH_SEARCH_PATHS' => ['$(inherited)', '@executable_path/Frameworks'],
+}.freeze
+
+def ensure_overrides(target)
+  changed = false
+  target.build_configurations.each do |config|
+    WATCH_OVERRIDES.each do |key, value|
+      next if config.build_settings[key] == value
+      config.build_settings[key] = value
+      changed = true
+    end
+  end
+  changed
+end
+
 if (existing = project.targets.find { |t| t.name == NAME })
-  if ensure_info_plist(project, existing)
+  plist = ensure_info_plist(project, existing)
+  overrides = ensure_overrides(existing)
+  if plist || overrides
     project.save
-    puts 'Linked LiftCycleWatch/Info.plist'
+    puts 'Updated LiftCycleWatch settings'
   end
   # Keep the embed phase ahead of Flutter's embed_and_thin script.
   embed = runner.build_phases.find { |p| p.respond_to?(:name) && p.name == 'Embed Watch Content' }
@@ -77,6 +103,7 @@ watch.build_configurations.each do |config|
 end
 
 ensure_info_plist(project, watch)
+ensure_overrides(watch)
 
 # Embed the watch app inside the iPhone app, before Flutter's "Thin Binary"
 # script to avoid the build-cycle error Xcode reports otherwise.
