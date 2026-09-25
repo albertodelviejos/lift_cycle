@@ -71,6 +71,11 @@ la función de servidor se desplegaron el 23/09/2026. El análisis de fotos est�
 `openhands`.
 Configuración, límites y verificación: [docs/nutrition.md](docs/nutrition.md).
 
+App de Apple Watch (25/09/2026): durante el entreno muestra ejercicio, serie,
+marca anterior, sugerencia de peso y el descanso; «Serie hecha» con la corona
+rellena la serie en el iPhone (WatchConnectivity). Detalles de firma en
+[docs/testflight.md](docs/testflight.md).
+
 Entrenos sin cobertura (25/09/2026): la sesión se crea en el móvil, se guarda
 un borrador tras cada serie y al terminar se envía con `save_workout`; sin red
 queda en cola y se sube al volver a abrir la app. Temporizador de descanso con

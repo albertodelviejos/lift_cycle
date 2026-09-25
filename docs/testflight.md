@@ -142,3 +142,18 @@ más recordatorios locales optativos a las 20:00 y 21:00. [Pipeline completado](
 las comprobaciones, compilación y firma pasaron, y Apple confirmó `UPLOAD SUCCEEDED`.
 El procesamiento y la disponibilidad para testers dependen de Apple. `ios/Podfile.lock`
 se actualizó con las nuevas dependencias iOS.
+
+## App de Apple Watch (desde 1.8.0)
+
+El IPA incluye `LiftCycleWatch` (`com.flutterlab.liftcycle.watchkitapp`, watchOS 10+),
+embebida en `Runner.app/Watch`. Su perfil de App Store lo obtiene
+`scripts/ensure_watch_profile.py` con la API key del pipeline: reutiliza un perfil
+activo «Lift Cycle Watch App Store…» firmado con el mismo certificado o crea uno.
+Si la API key perdiera acceso a Certificates, Identifiers & Profiles, crea el perfil
+a mano y guárdalo en base64 en el secreto `APPLE_WATCH_PROVISIONING_PROFILE`.
+
+El target se genera con `ruby scripts/add_watch_target.rb` (gema `xcodeproj`); el
+script es idempotente y mantiene fuera del Watch los ajustes de iOS que este
+proyecto define a nivel de proyecto. El workflow `watch-build.yml` compila sin
+firmar para detectar errores de Swift que las comprobaciones de Linux no ven.
+Build firmado verificado el 25/09/2026 (1.8.0 build 24, sin subir).

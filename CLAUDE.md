@@ -1,8 +1,9 @@
 # lift_cycle
 
 App de Flutter para registrar entrenamientos de fuerza y alimentación. Se
-distribuye por TestFlight (aún no está en la App Store) y no tiene app de Apple
-Watch: el proyecto iOS sólo contiene el target Runner. El histórico de entrenos se espeja a
+distribuye por TestFlight (aún no está en la App Store) y desde 1.8.0 incluye
+una app de Apple Watch (target `LiftCycleWatch`, generado con
+`scripts/add_watch_target.rb`). El histórico de entrenos se espeja a
 newasana por un sync diario, así que los ids y las unidades que salen de aquí
 los consume otro sistema.
 
