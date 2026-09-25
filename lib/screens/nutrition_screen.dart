@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:lift_cycle/screens/meal_plan_screen.dart';
 import 'package:lift_cycle/screens/nutrition_capture_screen.dart';
+import 'package:lift_cycle/screens/meal_chat_screen.dart';
 import 'package:lift_cycle/screens/nutrition_progress_screen.dart';
 import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/services/nutrition_service.dart';
@@ -337,6 +338,16 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                             date: nutritionDate(_date)))),
                             icon: const Icon(Icons.camera_alt_outlined),
                             label: const Text('Buscar o escanear')),
+                        TextButton.icon(
+                            onPressed: disabled
+                                ? null
+                                : () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                        builder: (_) => MealChatScreen(
+                                            date: nutritionDate(_date)))),
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: const Text('Contar lo que he comido')),
                         if (service.entries.isEmpty &&
                             !service.isLoading &&
                             service.error == null)
@@ -360,7 +371,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                       title: Text(entry.name),
                                       subtitle: Text(
                                           '${_number(entry.quantity)} ${entry.unit} · ${_number(entry.nutrients.calories)} kcal\n'
-                                          '${entry.source == 'photo_ai' ? 'Estimación IA · ' : entry.source == 'label_ai' ? 'Etiqueta IA · ' : ''}P ${_number(entry.nutrients.protein)} · C ${_number(entry.nutrients.carbs)} · G ${_number(entry.nutrients.fat)} g'),
+                                          '${entry.source == 'photo_ai' ? 'Estimación IA · ' : entry.source == 'label_ai' ? 'Etiqueta IA · ' : entry.source == 'chat_ai' ? 'Chat IA · ' : ''}P ${_number(entry.nutrients.protein)} · C ${_number(entry.nutrients.carbs)} · G ${_number(entry.nutrients.fat)} g'),
                                       onTap: disabled
                                           ? null
                                           : () => _editor(entry: entry),

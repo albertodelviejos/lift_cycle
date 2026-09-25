@@ -7,6 +7,7 @@ import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/services/nutrition_capture_service.dart';
 import 'package:lift_cycle/services/nutrition_service.dart';
 import 'package:lift_cycle/screens/nutrition_screen.dart';
+import 'package:lift_cycle/screens/meal_chat_screen.dart';
 
 class NutritionCaptureScreen extends StatefulWidget {
   final String date;
@@ -70,7 +71,7 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
       await Navigator.push(
           context,
           MaterialPageRoute<void>(
-              builder: (_) => _PhotoReview(
+              builder: (_) => NutritionAiReview(
                   date: widget.date,
                   result: result,
                   source: label ? 'label_ai' : 'photo_ai')));
@@ -118,6 +119,26 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
               icon: const Icon(Icons.qr_code_scanner),
               label: const Text('Código de barras')),
         ]),
+        const SizedBox(height: 20),
+        Card(
+            child: ListTile(
+                leading: const Icon(Icons.chat_bubble_outline),
+                title: const Text('Contar lo que he comido'),
+                subtitle: const Text(
+                    'Escríbelo como se lo dirías a alguien y la IA lo anota.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _busy
+                    ? null
+                    : () async {
+                        final saved = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    MealChatScreen(date: widget.date)));
+                        if (saved == true && context.mounted) {
+                          Navigator.pop(context);
+                        }
+                      })),
         const SizedBox(height: 20),
         Text('Registrar con una foto',
             style: Theme.of(context).textTheme.titleLarge),
@@ -237,16 +258,20 @@ class _BarcodeScreenState extends State<_BarcodeScreen> {
       ]));
 }
 
-class _PhotoReview extends StatefulWidget {
+/// Shared review step for AI estimates (photo, label and chat).
+class NutritionAiReview extends StatefulWidget {
   final String date, source;
   final Map<String, dynamic> result;
-  const _PhotoReview(
-      {required this.date, required this.result, required this.source});
+  const NutritionAiReview(
+      {super.key,
+      required this.date,
+      required this.result,
+      required this.source});
   @override
-  State<_PhotoReview> createState() => _PhotoReviewState();
+  State<NutritionAiReview> createState() => _NutritionAiReviewState();
 }
 
-class _PhotoReviewState extends State<_PhotoReview> {
+class _NutritionAiReviewState extends State<NutritionAiReview> {
   late List<NutritionEntry> _items;
   String _meal = nutritionMeals.first;
   bool _saving = false;
@@ -254,6 +279,8 @@ class _PhotoReviewState extends State<_PhotoReview> {
   @override
   void initState() {
     super.initState();
+    final meal = widget.result['meal'];
+    if (nutritionMeals.contains(meal)) _meal = meal as String;
     _items = (widget.result['items'] as List)
         .map((raw) => NutritionEntry.fromJson({
               ...Map<String, dynamic>.from(raw),
@@ -297,7 +324,7 @@ class _PhotoReviewState extends State<_PhotoReview> {
               source: e.source))
           .toList();
       await context.read<NutritionService>().saveEntries(entries);
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
         setState(() => _error =
@@ -352,7 +379,7 @@ class _PhotoReviewState extends State<_PhotoReview> {
                 label: const Text('Añadir ingrediente que falta')),
             if (_items.isEmpty)
               const Text(
-                  'No hay alimentos para registrar. Prueba otra foto o introduce los valores manualmente.'),
+                  'No hay alimentos para registrar. Vuelve atrás para probar de nuevo o añade los valores manualmente.'),
             if (_error != null) Text(_error!),
             FilledButton(
                 onPressed: _saving || _items.isEmpty ? null : _save,

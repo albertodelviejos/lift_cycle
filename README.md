@@ -71,6 +71,11 @@ la función de servidor se desplegaron el 23/09/2026. El análisis de fotos est�
 `openhands`.
 Configuración, límites y verificación: [docs/nutrition.md](docs/nutrition.md).
 
+Chat para registrar comidas («Contar lo que he comido» en el diario): se describe
+lo que se ha comido, se corrige en la conversación y se revisa antes de guardar
+(origen `chat_ai`). Comparte el límite diario de IA con fotos y dieta. Migración y
+función desplegadas el 25/09/2026.
+
 Creador de dieta con formulario inicial y chat: propone menús y cambios de platos
 o raciones, muestra una vista previa y actualiza menú, recetas y compra al aceptar.
 Mantiene el diario y detecta conflictos con ediciones manuales. El inicio muestra

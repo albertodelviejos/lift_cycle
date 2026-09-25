@@ -85,4 +85,9 @@ class NutritionCaptureService {
       'image': 'data:image/$type;base64,${base64Encode(bytes)}'
     });
   }
+
+  /// Sends the whole short conversation; the reply always carries the
+  /// complete current list of foods, ready for the review screen.
+  Future<Map<String, dynamic>> chat(List<Map<String, String>> messages) =>
+      _call({'mode': 'meal_chat', 'messages': messages});
 }

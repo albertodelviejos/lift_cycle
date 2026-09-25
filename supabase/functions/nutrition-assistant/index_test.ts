@@ -181,3 +181,69 @@ Deno.test("OAuth bridge uses private credential and still validates nutrients", 
     Deno.env.delete("NUTRITION_BRIDGE_TOKEN");
   }
 });
+
+Deno.test("meal chat sends the conversation and validates the food list", async () => {
+  Deno.env.set("SUPABASE_URL", "http://test");
+  Deno.env.set("SUPABASE_ANON_KEY", "test");
+  Deno.env.set("NUTRITION_BRIDGE_URL", "https://bridge.test/v1/responses");
+  Deno.env.set("NUTRITION_BRIDGE_TOKEN", "bridge-secret");
+  const original = globalThis.fetch;
+  let invalid = false;
+  let sent: any = null;
+  let quotaCalls = 0;
+  globalThis.fetch =
+    (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "user" });
+      if (url.endsWith("/rpc/reserve_nutrition_scan")) {
+        quotaCalls++;
+        return Response.json(null);
+      }
+      sent = JSON.parse(String(init?.body));
+      return Response.json({
+        status: "completed",
+        output: [{
+          content: [{
+            type: "output_text",
+            text: JSON.stringify({
+              reply: "Anoto 2 huevos fritos y una tostada.",
+              meal: "Desayuno",
+              items: [{
+                name: "Huevo frito",
+                unit: "porción",
+                quantity: invalid ? 0 : 2,
+                calories: 180,
+                protein: 12,
+                carbs: 1,
+                fat: 14,
+              }],
+            }),
+          }],
+        }],
+      });
+    }) as typeof fetch;
+  try {
+    const messages = [
+      { role: "user", text: "He desayunado 2 huevos fritos" },
+      { role: "assistant", text: "¿Algo más?" },
+      { role: "user", text: "Una tostada" },
+    ];
+    const ok = await handler(request({ mode: "meal_chat", messages }));
+    assert(ok.status === 200, "meal chat works");
+    const data = await ok.json();
+    assert(data.items.length === 1 && data.note === data.reply, "returns reviewable list");
+    assert(data.meal === "Desayuno", "keeps the inferred meal");
+    assert(sent.text.format.schema.required.includes("reply"), "bridge text path needs reply");
+    assert(JSON.parse(sent.input[0].content[0].text).conversation.length === 3, "full conversation sent");
+    assert(quotaCalls === 1, "counts toward the daily AI quota");
+    invalid = true;
+    assert((await handler(request({ mode: "meal_chat", messages }))).status === 502, "invalid quantity rejected");
+    for (const bad of [[], [{ role: "assistant", text: "hola" }], [{ role: "user", text: "x".repeat(2001) }], [{ role: "system", text: "hi" }]]) {
+      assert((await handler(request({ mode: "meal_chat", messages: bad }))).status === 400, "bad conversation rejected");
+    }
+  } finally {
+    globalThis.fetch = original;
+    Deno.env.delete("NUTRITION_BRIDGE_URL");
+    Deno.env.delete("NUTRITION_BRIDGE_TOKEN");
+  }
+});

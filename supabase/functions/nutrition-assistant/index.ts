@@ -1,4 +1,10 @@
 import { dietChat } from "./diet.ts";
+import {
+  mealChatInstruction,
+  mealChatSchema,
+  validateMealChatMessages,
+  validateMealChatResult,
+} from "./meal_chat.ts";
 // No image persistence: authenticated proxy for catalog lookup and photo analysis.
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -101,6 +107,84 @@ export async function handler(request: Request): Promise<Response> {
     if (body.mode === "diet_chat") {
       const result = await dietChat(body, authorization, url, anon);
       return json(result.body, result.status);
+    }
+    if (body.mode === "meal_chat") {
+      const messages = validateMealChatMessages(body.messages);
+      if (!messages) {
+        return json({ error: "Escribe qué has comido (mensaje demasiado largo o vacío)" }, 400);
+      }
+      const bridge = Deno.env.get("NUTRITION_BRIDGE_URL");
+      const key = Deno.env.get(
+        bridge ? "NUTRITION_BRIDGE_TOKEN" : "OPENAI_API_KEY",
+      );
+      if (!key) {
+        return json({ error: "El chat no está activado en el servidor" }, 503);
+      }
+      const quota = await fetch(`${url}/rest/v1/rpc/reserve_nutrition_scan`, {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          apikey: anon,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!quota.ok) {
+        return json({
+          error:
+            "Has alcanzado el límite diario de IA (chat y fotos) o el servicio no está disponible.",
+        }, 429);
+      }
+      const response = await fetch(
+        bridge ?? "https://api.openai.com/v1/responses",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: Deno.env.get("NUTRITION_VISION_MODEL") ?? "gpt-4.1-mini",
+            store: false,
+            max_output_tokens: 3000,
+            instructions: mealChatInstruction,
+            input: [{
+              role: "user",
+              content: [{
+                type: "input_text",
+                text: JSON.stringify({ conversation: messages }),
+              }],
+            }],
+            text: {
+              format: {
+                type: "json_schema",
+                name: "meal_log",
+                strict: true,
+                schema: mealChatSchema,
+              },
+            },
+          }),
+          signal: AbortSignal.timeout(115000),
+        },
+      );
+      if (!response.ok) {
+        return json({
+          error: response.status === 429
+            ? "El asistente está ocupado. Reintenta en unos segundos."
+            : "No se pudo interpretar el mensaje. Reintenta.",
+        }, 502);
+      }
+      const result = await response.json();
+      if (result.status !== "completed") {
+        return json({ error: "La respuesta quedó incompleta. Reintenta." }, 422);
+      }
+      const text = result.output?.flatMap((
+        o: { content?: { type: string; text?: string }[] },
+      ) => o.content ?? []).filter((c: { type: string }) =>
+        c.type === "output_text"
+      ).map((c: { text: string }) => c.text).join("");
+      return json(validateMealChatResult(JSON.parse(text)));
     }
     if (body.mode === "search" || body.mode === "barcode") {
       const query = typeof body.query === "string" ? body.query.trim() : "";
