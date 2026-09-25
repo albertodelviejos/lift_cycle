@@ -72,6 +72,7 @@
 		7AFA3C8E1D35360C0083082E /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner/Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		8F86EDBA8E52D59D331459CA /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9AB9C314128E2C6D4EF1937C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1B2C3D0E5F60718293A4B5C /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Runner/GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		A1B2C3D1E5F60718293A4B5C /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Runner/GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		CF8537F31412E6982853B733 /* WorkoutModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkoutModel.swift; sourceTree = "<group>"; };
@@ -168,6 +169,7 @@
 				8F86EDBA8E52D59D331459CA /* ContentView.swift */,
 				03A8153B0C28D229DFCED3F6 /* Assets.xcassets */,
 				76EB8AF609186CDEB95416FF /* Watch.xcconfig */,
+				9AB9C314128E2C6D4EF1937C /* Info.plist */,
 			);
 			name = LiftCycleWatch;
 			path = LiftCycleWatch;
@@ -463,6 +465,7 @@
 				DEVELOPMENT_TEAM = 3X7T7UA9D4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiftCycleWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Lift Cycle";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.flutterlab.liftcycle;
@@ -490,6 +493,7 @@
 				DEVELOPMENT_TEAM = 3X7T7UA9D4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiftCycleWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Lift Cycle";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.flutterlab.liftcycle;
@@ -667,6 +671,7 @@
 				DEVELOPMENT_TEAM = 3X7T7UA9D4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LiftCycleWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Lift Cycle";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.flutterlab.liftcycle;

@@ -9,7 +9,28 @@ BUNDLE_ID = 'com.flutterlab.liftcycle.watchkitapp'
 
 project = Xcodeproj::Project.open(PROJECT)
 runner = project.targets.find { |t| t.name == 'Runner' } or abort 'Runner target missing'
-if project.targets.any? { |t| t.name == NAME }
+
+# Flutter detects a watch companion through <target>/Info.plist; the rest of the
+# plist is generated from build settings.
+def ensure_info_plist(project, target)
+  group = project.main_group.children.find { |g| g.display_name == NAME }
+  unless group.files.any? { |f| f.path == 'Info.plist' }
+    group.new_file('Info.plist')
+  end
+  changed = false
+  target.build_configurations.each do |config|
+    next if config.build_settings['INFOPLIST_FILE'] == "#{NAME}/Info.plist"
+    config.build_settings['INFOPLIST_FILE'] = "#{NAME}/Info.plist"
+    changed = true
+  end
+  changed
+end
+
+if (existing = project.targets.find { |t| t.name == NAME })
+  if ensure_info_plist(project, existing)
+    project.save
+    puts 'Linked LiftCycleWatch/Info.plist'
+  end
   # Keep the embed phase ahead of Flutter's embed_and_thin script.
   embed = runner.build_phases.find { |p| p.respond_to?(:name) && p.name == 'Embed Watch Content' }
   thin = runner.build_phases.index { |p| p.is_a?(Xcodeproj::Project::Object::PBXShellScriptBuildPhase) && p.shell_script.to_s.include?('embed_and_thin') }
@@ -54,6 +75,8 @@ watch.build_configurations.each do |config|
     'DEVELOPMENT_TEAM' => '3X7T7UA9D4',
   )
 end
+
+ensure_info_plist(project, watch)
 
 # Embed the watch app inside the iPhone app, before Flutter's "Thin Binary"
 # script to avoid the build-cycle error Xcode reports otherwise.

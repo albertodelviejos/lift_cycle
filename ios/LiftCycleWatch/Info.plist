@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Flutter looks for this key in <target>/Info.plist to detect a watch
+	     companion app and stop forcing the iOS SDK on every target. -->
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>com.flutterlab.liftcycle</string>
+</dict>
+</plist>
