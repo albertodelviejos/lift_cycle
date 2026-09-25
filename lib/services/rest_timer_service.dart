@@ -29,6 +29,9 @@ class RestTimerService extends ChangeNotifier {
 
   bool get running => remaining > 0;
 
+  /// When the current rest ends, or null when not resting.
+  DateTime? get endsAt => running ? _endsAt : null;
+
   Future<void> start(int seconds, {required String exercise}) async {
     if (seconds <= 0) return;
     _endsAt = DateTime.now().add(Duration(seconds: seconds));

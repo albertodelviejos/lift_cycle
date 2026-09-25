@@ -7,7 +7,9 @@ import 'package:lift_cycle/services/user_service.dart';
 import 'package:lift_cycle/services/program_service.dart';
 import 'package:lift_cycle/services/exercise_service.dart';
 import 'package:lift_cycle/services/workout_service.dart';
+import 'dart:async';
 import 'package:lift_cycle/services/rest_timer_service.dart';
+import 'package:lift_cycle/services/watch_bridge.dart';
 import 'package:lift_cycle/models/workout_log.dart';
 import 'package:lift_cycle/models/set_log.dart';
 import 'package:lift_cycle/theme.dart';
@@ -43,10 +45,86 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     return total;
   }
 
+  StreamSubscription<WatchEvent>? _watchSub;
+
   @override
   void initState() {
     super.initState();
+    _watchSub = WatchBridge.instance.events.listen(_onWatchEvent);
+    RestTimerService.instance.addListener(_publishWatch);
     _initializeWorkout();
+  }
+
+  @override
+  void dispose() {
+    _watchSub?.cancel();
+    RestTimerService.instance.removeListener(_publishWatch);
+    WatchBridge.instance.clear();
+    super.dispose();
+  }
+
+  /// The set the watch should show: the first one without weight and reps.
+  void _publishWatch() {
+    final workout = _currentWorkout;
+    if (!mounted || workout == null) return;
+    final session = context.read<ProgramService>().getSessionTypeById(widget.sessionTypeId);
+    if (session == null) return;
+    final exercises = context.read<ExerciseService>().getExercisesByIds(session.exerciseIds);
+    final all = _exerciseSets.values.expand((v) => v).toList();
+    Map<String, Object?>? current;
+    for (final exercise in exercises) {
+      final sets = _exerciseSets[exercise.id] ?? const <SetLog>[];
+      final index = sets.indexWhere((s) => !_done(s));
+      if (index == -1) continue;
+      final hints = _exerciseSetHints[exercise.id] ?? const <SetLog?>[];
+      final hint = index < hints.length ? hints[index] : null;
+      final warmup = exercise.warmupSets ?? 0;
+      final isWarmup = warmup > 0 && index < warmup;
+      current = {
+        'id': exercise.id,
+        'name': exercise.name,
+        'setId': sets[index].id,
+        'setNumber': index + 1,
+        'totalSets': sets.length,
+        'isWarmup': isWarmup,
+        'previousWeight': (hint?.weight ?? 0) > 0 ? hint!.weight : null,
+        'previousReps': (hint?.reps ?? 0) > 0 ? hint!.reps : null,
+        'suggestedWeight': isWarmup
+            ? null
+            : suggestedWeight(
+                previousWorking: hints.skip(warmup).whereType<SetLog>().toList(),
+                repsMax: exercise.repsMax,
+                useKg: _workoutUsesKg),
+        'repsMin': exercise.repsMin,
+      };
+      break;
+    }
+    final rest = RestTimerService.instance.endsAt;
+    WatchBridge.instance.publish({
+      'active': true,
+      'workoutId': workout.id,
+      'session': session.name,
+      'unit': _workoutUsesKg ? 'kg' : 'lb',
+      'done': all.where(_done).length,
+      'total': all.length,
+      'restEndsAt': rest == null ? 0 : rest.millisecondsSinceEpoch / 1000,
+      'exercise': current,
+    });
+  }
+
+  void _onWatchEvent(WatchEvent event) {
+    if (event.workoutId != _currentWorkout?.id) return;
+    if (event.type == 'skipRest') {
+      RestTimerService.instance.skip();
+      return;
+    }
+    if (event.type != 'completeSet') return;
+    final weight = event.weight, reps = event.reps;
+    final sets = _exerciseSets[event.exerciseId];
+    final set = sets?.where((s) => s.id == event.setId).firstOrNull;
+    if (set == null || weight == null || reps == null || weight <= 0 || reps <= 0) return;
+    _updateSet(event.exerciseId!,
+        set.copyWith(weight: weight, reps: reps, updatedAt: DateTime.now()));
   }
 
   Future<void> _initializeWorkout() async {
@@ -164,6 +242,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         _isLoading = false;
         _loadError = null;
       });
+      _publishWatch();
       if (draft != null) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Unfinished session restored.')));
@@ -261,6 +340,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     if (workout != null) {
       context.read<WorkoutService>().saveDraft(workout, _exerciseSets);
     }
+    _publishWatch();
     // Start resting the moment a set gets both weight and reps.
     if (previous != null && !_done(previous!) && _done(updatedSet)) {
       final exercise = context.read<ExerciseService>().getExercisesByIds([exerciseId]).firstOrNull;
@@ -676,6 +756,17 @@ class _SetRowState extends State<SetRow> {
     // without fighting the user while typing.
     if (oldWidget.set.id != widget.set.id) {
       _weightController.text = widget.set.weight > 0 ? widget.set.weight.toString() : '';
+      _repsController.text = widget.set.reps > 0 ? widget.set.reps.toString() : '';
+      return;
+    }
+    // Values entered on the Apple Watch: show them without fighting the user
+    // while typing ("60," parses to the same value and is left alone).
+    final typedWeight = double.tryParse(_weightController.text.replaceAll(',', '.')) ?? 0;
+    if (typedWeight != widget.set.weight) {
+      _weightController.text = widget.set.weight > 0 ? widget.set.weight.toString() : '';
+    }
+    final typedReps = int.tryParse(_repsController.text) ?? 0;
+    if (typedReps != widget.set.reps) {
       _repsController.text = widget.set.reps > 0 ? widget.set.reps.toString() : '';
     }
   }

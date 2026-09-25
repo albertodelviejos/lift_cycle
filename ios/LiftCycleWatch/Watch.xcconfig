@@ -1,0 +1,4 @@
+// Same version and build number as the iPhone app (required for a companion watch app).
+#include? "../Flutter/Generated.xcconfig"
+MARKETING_VERSION = $(FLUTTER_BUILD_NAME)
+CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)

@@ -21,6 +21,7 @@ class BridgeTest(unittest.TestCase):
                 self.assertIn(flag, command)
             Path(command[command.index('--output-last-message') + 1]).write_text(
                 '{"note":"test","items":[]}')
+            return server.subprocess.CompletedProcess(command, 0, stderr='')
         body = {'instructions':'Analyze food', 'input':[{'content':[
             {'type':'input_image','image_url':'data:image/png;base64,YWJj'}]}],
             'text':{'format':{'schema':{'type':'object'}}}}
@@ -38,6 +39,7 @@ class BridgeTest(unittest.TestCase):
             self.assertEqual(kwargs['timeout'], 110)
             Path(command[command.index('--output-last-message') + 1]).write_text(
                 '{"reply":"Propuesta","recipes":[],"changes":[],"goal":null}')
+            return server.subprocess.CompletedProcess(command, 0, stderr='')
         body = {'instructions':'Plan meals', 'input':[{'content':[
             {'type':'input_text','text':'allergies: nuts'}]}],
             'text':{'format':{'schema':{'type':'object'}}}}
@@ -55,6 +57,8 @@ class BridgeTest(unittest.TestCase):
                         urlopen(Request(url,data=b'{}',headers=headers))
                     self.assertEqual(e.exception.code,expected)
                 analyze.assert_not_called()
+                # Two analyses may run at once; the third is told to retry.
+                server.BUSY.acquire()
                 server.BUSY.acquire()
                 try:
                     with self.assertRaises(HTTPError) as e:
@@ -62,11 +66,43 @@ class BridgeTest(unittest.TestCase):
                     self.assertEqual(e.exception.code,429)
                 finally:
                     server.BUSY.release()
+                    server.BUSY.release()
                 with urlopen(Request(url,data=b'{}',headers={'Authorization':'Bearer secret'})) as response:
                     self.assertEqual(response.status,200)
         finally:
             http.shutdown()
             http.server_close()
+
+    def test_codex_startup_failure_is_retried(self):
+        calls = []
+        def run(command, **kwargs):
+            calls.append(command)
+            if len(calls) < 3:
+                return server.subprocess.CompletedProcess(command, 1,
+                    stderr='Error: thread/start: thread/start failed (code -32603)')
+            Path(command[command.index('--output-last-message') + 1]).write_text(
+                '{"reply":"ok","items":[]}')
+            return server.subprocess.CompletedProcess(command, 0, stderr='')
+        body = {'instructions':'Log food', 'input':[{'content':[
+            {'type':'input_text','text':'una manzana'}]}],
+            'text':{'format':{'schema':{'type':'object'}}}}
+        with patch.object(server.subprocess, 'run', side_effect=run), \
+                patch.object(server.time, 'sleep'):
+            self.assertEqual(server.analyze(body)['status'], 'completed')
+        self.assertEqual(len(calls), 3)
+
+    def test_other_codex_failures_are_not_retried(self):
+        calls = []
+        def run(command, **kwargs):
+            calls.append(command)
+            return server.subprocess.CompletedProcess(command, 1, stderr='Error: usage limit reached')
+        body = {'instructions':'Log food', 'input':[{'content':[
+            {'type':'input_text','text':'una manzana'}]}],
+            'text':{'format':{'schema':{'type':'object'}}}}
+        with patch.object(server.subprocess, 'run', side_effect=run):
+            with self.assertRaises(server.subprocess.CalledProcessError):
+                server.analyze(body)
+        self.assertEqual(len(calls), 1)
 
 if __name__ == '__main__':
     unittest.main()

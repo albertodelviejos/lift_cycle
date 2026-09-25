@@ -19,7 +19,8 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 MemoryMax=1G
-TasksMax=64
+# Two concurrent Codex processes need more than 64 threads.
+TasksMax=256
 
 [Install]
 WantedBy=multi-user.target

@@ -8,11 +8,12 @@ import re
 import subprocess
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKEN = os.environ.get('NUTRITION_BRIDGE_TOKEN', '')
-# ponytail: one scan at a time for this personal app; no queue or broker.
-BUSY = threading.Lock()
+# Two people share this app: allow two analyses at once, no queue or broker.
+BUSY = threading.BoundedSemaphore(2)
 DISABLED = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks',
             'browser_use', 'computer_use', 'multi_agent', 'multi_agent_v2',
             'image_generation', 'code_mode', 'code_mode_host', 'view_image',
@@ -70,9 +71,24 @@ def analyze(body):
         # Never forward the bridge secret or other service credentials to Codex.
         env = {k: v for k, v in os.environ.items()
                if k in ('HOME', 'PATH', 'LANG', 'TMPDIR')}
-        subprocess.run(command, input=prompt, text=True, env=env,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=50 if photo else 110, check=True)
+        # Codex 0.156 sometimes dies during thread startup (-32603) in under a
+        # second; that attempt used no model time, so retry it a couple of times.
+        for attempt in range(3):
+            started = time.monotonic()
+            done = subprocess.run(command, input=prompt, text=True, env=env,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                  timeout=50 if photo else 110)
+            if (not done.returncode or time.monotonic() - started > 5
+                    or 'thread/start' not in done.stderr):
+                break
+            print('codex startup failed, retrying', flush=True)
+            time.sleep(1)
+        if done.returncode:
+            # Only Codex's own error lines: never the prompt, photo or model output.
+            errors = [l[:300] for l in done.stderr.splitlines()
+                      if l.startswith(('ERROR', 'Error', 'error:'))]
+            print('codex exit', done.returncode, errors[-3:], flush=True)
+            raise subprocess.CalledProcessError(done.returncode, command[0])
         result = json.loads(output.read_text())
         if not isinstance(result, dict) or (photo and not isinstance(result.get('items'), list)) or (not photo and not isinstance(result.get('reply'), str)):
             raise ValueError('invalid result')

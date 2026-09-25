@@ -1,0 +1,45 @@
+name: iOS + Watch build check
+
+# Compiles the iPhone app with the embedded Apple Watch app, without signing.
+# Catches Swift and Xcode project errors that Linux checks cannot see.
+on:
+  push:
+    branches: [watch-app]
+    paths: ['ios/**', 'lib/**', 'pubspec.*', '.github/workflows/watch-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.38.7'
+          channel: stable
+          cache: true
+      - run: xcodebuild -version && xcodebuild -showsdks | grep -i watch
+      - run: flutter pub get
+      - name: Build iPhone app with embedded watch app (unsigned)
+        run: flutter build ios --release --no-codesign --build-name 1.8.0 --build-number 900
+      - name: Watch app is embedded with matching versions
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          watch="$app/Watch/LiftCycleWatch.app"
+          test -d "$watch"
+          /usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$watch/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$watch/Info.plist")" = \
+               "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$watch/Info.plist")" = \
+               "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")"
+          lipo -info "$watch/LiftCycleWatch"
