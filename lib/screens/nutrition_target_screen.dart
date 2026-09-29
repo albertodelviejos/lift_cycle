@@ -61,7 +61,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
       if (mounted) {
         _error = e is StateError
             ? e.message.toString()
-            : 'No se pudo completar la operación. Comprueba la conexión y reintenta.';
+            : 'Couldn\'t complete the operation. Check your connection and try again.';
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -74,7 +74,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
         await NutritionTargetService.sync(user, metrics);
         if (mounted) {
           _healthMessage =
-              'Lectura terminada. La app usará Health si encuentra al menos 7 días recientes con suficiente cobertura. Apple no informa de qué permisos de lectura has denegado.';
+              'Sync finished. The app will use Health data if it finds at least 7 recent days with enough coverage. Apple doesn\'t report which read permissions you denied.';
         }
       });
 
@@ -82,7 +82,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
     if (!_form.currentState!.validate()) return;
     if (!_eligible) {
       setState(() =>
-          _error = 'Confirma si el cálculo automático es adecuado para ti.');
+          _error = 'Confirm whether the automatic calculation is right for you.');
       return;
     }
     await _run(() async {
@@ -97,7 +97,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-              'Objetivo calculado: ${result.nutrients.calories.round()} kcal/día')));
+              'Target calculated: ${result.nutrients.calories.round()} kcal/day')));
       Navigator.pop(context, true);
     });
   }
@@ -108,7 +108,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
     final calculation = _settings?['calculation'] as Map?;
     final source = calculation?['source'];
     return Scaffold(
-      appBar: AppBar(title: const Text('Objetivo de calorías')),
+      appBar: AppBar(title: const Text('Calorie target')),
       body: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -117,11 +117,11 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_busy) const LinearProgressIndicator(),
-                    Text('La app calcula tus calorías',
+                    Text('The app calculates your calories',
                         style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 12),
                     const Text(
-                        'Indica el peso que quieres alcanzar. Usaremos tu peso reciente y el gasto de Apple Health; si no hay suficientes datos, estimaremos el gasto con tu perfil y actividad.'),
+                        'Enter the weight you want to reach. We\'ll use your recent weight and your Apple Health energy expenditure; if there isn\'t enough data, we\'ll estimate expenditure from your profile and activity.'),
                     if (calculation?['calories'] != null)
                       Card(
                           child: Padding(
@@ -130,34 +130,34 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                        '${(calculation!['calories'] as num).round()} kcal/día',
+                                        '${(calculation!['calories'] as num).round()} kcal/day',
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleLarge),
                                     Text(source == 'apple_health'
-                                        ? 'Apple Health · ${calculation['health_days']} días'
+                                        ? 'Apple Health · ${calculation['health_days']} ${calculation['health_days'] == 1 ? 'day' : 'days'}'
                                         : source == 'intake_trend'
-                                            ? 'Tendencia de peso e ingesta registrada'
-                                            : 'Estimación con tu perfil y actividad'),
+                                            ? 'Weight trend and logged intake'
+                                            : 'Estimate from your profile and activity'),
                                     Text(
-                                        'Gasto estimado: ${(calculation['expenditure'] as num).round()} kcal/día'),
+                                        'Estimated expenditure: ${(calculation['expenditure'] as num).round()} kcal/day'),
                                     Text(
-                                        'Calculado el ${_settings?['calculated_on']}'),
+                                        'Calculated on ${_settings?['calculated_on']}'),
                                   ]))),
                     const SizedBox(height: 16),
                     TextFormField(
                         controller: _target,
                         enabled: !_busy,
                         decoration: const InputDecoration(
-                            labelText: 'Peso objetivo (kg)',
+                            labelText: 'Target weight (kg)',
                             helperText:
-                                'Para mantener, indica tu peso actual y ritmo 0.'),
+                                'To maintain, enter your current weight and a rate of 0.'),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         validator: (v) {
                           final n = nutritionNumber(v ?? '');
                           return n == null || n < 30 || n > 350
-                              ? 'Introduce un peso entre 30 y 350 kg'
+                              ? 'Enter a weight between 30 and 350 kg'
                               : null;
                         }),
                     const SizedBox(height: 16),
@@ -165,16 +165,16 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                         controller: _rate,
                         enabled: !_busy,
                         decoration: const InputDecoration(
-                            labelText: 'Ritmo deseado (kg/semana)',
+                            labelText: 'Target rate (kg/week)',
                             helperMaxLines: 3,
                             helperText:
-                                '0 para mantener. La app limita el cambio según tu peso.'),
+                                '0 to maintain. The app caps the rate based on your weight.'),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         validator: (v) {
                           final n = nutritionNumber(v ?? '');
                           return n == null || n < 0 || n > 1
-                              ? 'Introduce un ritmo entre 0 y 1'
+                              ? 'Enter a rate between 0 and 1'
                               : null;
                         }),
                     const SizedBox(height: 16),
@@ -183,23 +183,23 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                         initialValue: _activity,
                         isExpanded: true,
                         decoration: const InputDecoration(
-                            labelText: 'Actividad si faltan datos de Health'),
+                            labelText: 'Activity level (if Health data is missing)'),
                         items: const [
                           DropdownMenuItem(
                               value: 1.2,
-                              child: Text('Baja · principalmente sentado',
+                              child: Text('Low · mostly sitting',
                                   overflow: TextOverflow.ellipsis)),
                           DropdownMenuItem(
                               value: 1.4,
-                              child: Text('Ligera · algo de movimiento',
+                              child: Text('Light · some movement',
                                   overflow: TextOverflow.ellipsis)),
                           DropdownMenuItem(
                               value: 1.6,
-                              child: Text('Moderada · actividad frecuente',
+                              child: Text('Moderate · frequently active',
                                   overflow: TextOverflow.ellipsis)),
                           DropdownMenuItem(
                               value: 1.8,
-                              child: Text('Alta · mucha actividad diaria',
+                              child: Text('High · very active every day',
                                   overflow: TextOverflow.ellipsis)),
                         ],
                         onChanged: _busy
@@ -207,7 +207,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                             : (v) => setState(() => _activity = v!)),
                     const SizedBox(height: 12),
                     Text(
-                        'Perfil: ${user?.heightCm?.round() ?? "sin altura"} cm · ${user?.birthDate == null ? "sin fecha de nacimiento" : "fecha de nacimiento guardada"}'),
+                        'Profile: ${user?.heightCm?.round() ?? "no height"} cm · ${user?.birthDate == null ? "no date of birth" : "date of birth saved"}'),
                     TextButton.icon(
                         onPressed: _busy
                             ? null
@@ -220,7 +220,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                                 if (mounted) setState(() {});
                               },
                         icon: const Icon(Icons.person),
-                        label: const Text('Completar perfil o registrar peso')),
+                        label: const Text('Complete profile or log weight')),
                     if (context
                         .read<BodyMetricsService>()
                         .isAppleHealthSupported)
@@ -228,7 +228,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                           onPressed: _busy ? null : _sync,
                           icon: const Icon(Icons.favorite_outline),
                           label: const Text(
-                              'Conectar y sincronizar Apple Health')),
+                              'Connect and sync Apple Health')),
                     if (_healthMessage != null) Text(_healthMessage!),
                     CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
@@ -236,11 +236,11 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                         onChanged: _busy
                             ? null
                             : (v) => setState(() => _eligible = v!),
-                        title: const Text('Usar el cálculo automático'),
+                        title: const Text('Use automatic calculation'),
                         subtitle: const Text(
-                            'Soy adulto/a, no estoy en embarazo o lactancia y no necesito un plan nutricional clínico.')),
+                            'I\'m an adult, I\'m not pregnant or breastfeeding, and I don\'t need a clinical nutrition plan.')),
                     const Text(
-                        'Es una estimación inicial. La app la revisará cada semana al abrir Alimentación, con cambios de hasta 150 kcal. Con 21 días de ingesta completa y suficientes pesajes podrá usar tu evolución. No suma las calorías de pasos o entrenamientos dos veces.'),
+                        'This is a starting estimate. The app reviews it weekly when you open Food, adjusting by up to 150 kcal. With 21 days of complete intake logs and enough weigh-ins, it can use your actual trend. Calories from steps or workouts are never counted twice.'),
                     const SizedBox(height: 16),
                     if (_error != null)
                       Padding(
@@ -250,7 +250,7 @@ class _NutritionTargetScreenState extends State<NutritionTargetScreen> {
                                   color: Theme.of(context).colorScheme.error))),
                     FilledButton(
                         onPressed: _busy ? null : _save,
-                        child: const Text('Calcular y usar mi objetivo')),
+                        child: const Text('Calculate and use my target')),
                   ]))),
     );
   }

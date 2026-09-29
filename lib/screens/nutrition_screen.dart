@@ -65,7 +65,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(e is StateError
                 ? e.message.toString()
-                : 'No se pudo revisar tu objetivo. Se conserva el anterior.')));
+                : 'Couldn\'t check your target. Keeping the previous one.')));
       }
     }
     try {
@@ -87,7 +87,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     } catch (_) {
       if (mounted && requestedDate == nutritionDate(_date)) {
         setState(() {
-          _planError = 'No se pudo cargar el menú del día.';
+          _planError = 'Couldn\'t load today\'s menu.';
           _loadingPlan = false;
         });
       }
@@ -109,8 +109,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
           padding: const EdgeInsets.only(top: 20, bottom: 8),
           child: Text(
               nutritionDate(_date) == nutritionDate(DateTime.now())
-                  ? 'Menú de hoy'
-                  : 'Menú planificado para este día',
+                  ? 'Today\'s menu'
+                  : 'Planned menu for this day',
               style: Theme.of(context).textTheme.titleLarge)),
       if (_loadingPlan)
         const LinearProgressIndicator()
@@ -119,10 +119,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
       else if (_plannedMeals.isEmpty)
         Card(
             child: ListTile(
-                title: const Text('No hay comidas planificadas'),
-                subtitle: const Text('Organiza el menú semanal para este día.'),
+                title: const Text('No meals planned'),
+                subtitle: const Text('Plan your weekly menu for this day.'),
                 trailing: IconButton(
-                    tooltip: 'Abrir menú semanal',
+                    tooltip: 'Open weekly menu',
                     onPressed: _busy ? null : _openMenu,
                     icon: const Icon(Icons.calendar_month))))
       else ...[
@@ -132,17 +132,17 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${_number(total.calories)} kcal planificadas',
+                      Text('${_number(total.calories)} kcal planned',
                           style: Theme.of(context).textTheme.titleMedium),
                       Text(
-                          'P ${_number(total.protein)} · C ${_number(total.carbs)} · G ${_number(total.fat)} g'),
+                          'P ${_number(total.protein)} · C ${_number(total.carbs)} · F ${_number(total.fat)} g'),
                     ]))),
         for (final plan in _plannedMeals)
           Card(
               child: ListTile(
-                  title: Text('${plan.meal} · ${plan.name}'),
+                  title: Text('${mealLabel(plan.meal)} · ${plan.name}'),
                   subtitle: Text(
-                      '${_number(plan.total.calories)} kcal · P ${_number(plan.total.protein)} · C ${_number(plan.total.carbs)} · G ${_number(plan.total.fat)} g'),
+                      '${_number(plan.total.calories)} kcal · P ${_number(plan.total.protein)} · C ${_number(plan.total.carbs)} · F ${_number(plan.total.fat)} g'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(
                       context,
@@ -161,7 +161,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('No se pudo guardar. Inténtalo de nuevo.')));
+            content: Text('Couldn\'t save. Please try again.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -176,14 +176,14 @@ class _NutritionScreenState extends State<NutritionScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('No se pudo cargar el día anterior.')));
+            content: Text('Couldn\'t load the previous day.')));
       }
       return;
     }
     if (!mounted) return;
     if (previous.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('El día anterior no tiene comidas registradas.')));
+          content: Text('Nothing was logged the previous day.')));
       return;
     }
     double kcal(Iterable<NutritionEntry> list) =>
@@ -195,12 +195,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 child: ListView(shrinkWrap: true, children: [
               const Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text('Repetir del día anterior')),
+                  child: Text('Repeat from previous day')),
               for (final meal in nutritionMeals)
                 if (previous.any((e) => e.meal == meal))
                   ListTile(
                       leading: const Icon(Icons.replay),
-                      title: Text(meal),
+                      title: Text(mealLabel(meal)),
                       subtitle: Text(
                           '${previous.where((e) => e.meal == meal).map((e) => e.name).join(', ')} · ${_number(kcal(previous.where((e) => e.meal == meal)))} kcal',
                           maxLines: 2,
@@ -209,9 +209,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                           previous.where((e) => e.meal == meal).toList())),
               ListTile(
                   leading: const Icon(Icons.done_all),
-                  title: const Text('Todo el día'),
+                  title: const Text('Whole day'),
                   subtitle: Text(
-                      '${previous.length} alimentos · ${_number(kcal(previous))} kcal'),
+                      '${previous.length} ${previous.length == 1 ? 'item' : 'items'} · ${_number(kcal(previous))} kcal'),
                   onTap: () => Navigator.pop(sheet, previous)),
             ])));
     if (choice == null || !mounted) return;
@@ -219,7 +219,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-              'Añadidos ${choice.length} alimentos. Puedes editarlos si cambió algo.')));
+              'Added ${choice.length} ${choice.length == 1 ? 'item' : 'items'}. Edit them if anything changed.')));
     }
   }
 
@@ -260,16 +260,16 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-                title: Text('¿Eliminar $name?'),
+                title: Text('Delete $name?'),
                 content: const Text(
-                    'Los registros anteriores de otros días se conservan.'),
+                    'Entries already logged on other days are kept.'),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancelar')),
+                      child: const Text('Cancel')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Eliminar'))
+                      child: const Text('Delete'))
                 ]));
     if (confirmed == true && mounted) await _run(action);
   }
@@ -282,10 +282,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
         length: 2,
         child: Scaffold(
           appBar: AppBar(
-              title: const Text('Alimentación'),
+              title: const Text('Nutrition'),
               actions: [
                 IconButton(
-                    tooltip: 'Crear y ajustar dieta',
+                    tooltip: 'Create and adjust diet',
                     icon: const Icon(Icons.auto_awesome),
                     onPressed: disabled
                         ? null
@@ -297,16 +297,16 @@ class _NutritionScreenState extends State<NutritionScreen> {
                             if (mounted) await _load();
                           }),
                 IconButton(
-                    tooltip: 'Menú, recetas y compra',
+                    tooltip: 'Menu, recipes and shopping',
                     onPressed: disabled ? null : _openMenu,
                     icon: const Icon(Icons.calendar_month))
               ],
               bottom: const TabBar(
-                  tabs: [Tab(text: 'Diario'), Tab(text: 'Mis alimentos')])),
+                  tabs: [Tab(text: 'Log'), Tab(text: 'My foods')])),
           body: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(
-                  tooltip: 'Día anterior',
+                  tooltip: 'Previous day',
                   onPressed: _busy
                       ? null
                       : () {
@@ -320,7 +320,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       onPressed: _busy ? null : _chooseDate,
                       child: Text(DateFormat('dd / MM / yyyy').format(_date)))),
               IconButton(
-                  tooltip: 'Día siguiente',
+                  tooltip: 'Next day',
                   onPressed: _busy
                       ? null
                       : () {
@@ -337,7 +337,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   child: Column(children: [
                     Text(service.error!),
                     TextButton(
-                        onPressed: _load, child: const Text('Reintentar'))
+                        onPressed: _load, child: const Text('Retry'))
                   ])),
             Expanded(
                 child: TabBarView(children: [
@@ -367,12 +367,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                       },
                                 icon: const Icon(Icons.tune),
                                 label: Text(service.goal == null
-                                    ? 'Calcular mi objetivo'
-                                    : 'Objetivo de calorías'))),
+                                    ? 'Calculate my target'
+                                    : 'Calorie target'))),
                         FilledButton.icon(
                             onPressed: disabled ? null : () => _editor(),
                             icon: const Icon(Icons.add),
-                            label: const Text('Registrar comida')),
+                            label: const Text('Log food')),
                         TextButton.icon(
                             onPressed: disabled
                                 ? null
@@ -382,7 +382,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                         builder: (_) =>
                                             const NutritionProgressScreen())),
                             icon: const Icon(Icons.insights),
-                            label: const Text('Evolución y revisión semanal')),
+                            label: const Text('Progress and weekly review')),
                         TextButton.icon(
                             onPressed: disabled
                                 ? null
@@ -392,7 +392,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                         builder: (_) => NutritionCaptureScreen(
                                             date: nutritionDate(_date)))),
                             icon: const Icon(Icons.camera_alt_outlined),
-                            label: const Text('Buscar o escanear')),
+                            label: const Text('Search or scan')),
                         TextButton.icon(
                             onPressed: disabled
                                 ? null
@@ -402,26 +402,26 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                         builder: (_) => MealChatScreen(
                                             date: nutritionDate(_date)))),
                             icon: const Icon(Icons.chat_bubble_outline),
-                            label: const Text('Contar lo que he comido')),
+                            label: const Text('Describe what I ate')),
                         TextButton.icon(
                             onPressed: disabled
                                 ? null
                                 : () => _repeatYesterday(service),
                             icon: const Icon(Icons.replay),
-                            label: const Text('Repetir del día anterior')),
+                            label: const Text('Repeat from previous day')),
                         if (service.entries.isEmpty &&
                             !service.isLoading &&
                             service.error == null)
                           const Padding(
                               padding: EdgeInsets.symmetric(vertical: 24),
                               child: Text(
-                                  'Todavía no hay comidas registradas. Añade una comida o elige uno de tus alimentos.')),
+                                  'Nothing logged yet. Log food or pick one of your foods.')),
                         for (final meal in nutritionMeals) ...[
                           if (service.entries.any((e) => e.meal == meal))
                             Padding(
                                 padding:
                                     const EdgeInsets.only(top: 24, bottom: 8),
-                                child: Text(meal,
+                                child: Text(mealLabel(meal),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge)),
@@ -431,8 +431,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                       isThreeLine: true,
                                       title: Text(entry.name),
                                       subtitle: Text(
-                                          '${_number(entry.quantity)} ${entry.unit} · ${_number(entry.nutrients.calories)} kcal\n'
-                                          '${entry.source == 'photo_ai' ? 'Estimación IA · ' : entry.source == 'label_ai' ? 'Etiqueta IA · ' : entry.source == 'chat_ai' ? 'Chat IA · ' : ''}P ${_number(entry.nutrients.protein)} · C ${_number(entry.nutrients.carbs)} · G ${_number(entry.nutrients.fat)} g'),
+                                          '${_number(entry.quantity)} ${unitLabel(entry.unit)} · ${_number(entry.nutrients.calories)} kcal\n'
+                                          '${entry.source == 'photo_ai' ? 'AI estimate · ' : entry.source == 'label_ai' ? 'AI label · ' : entry.source == 'chat_ai' ? 'AI chat · ' : ''}P ${_number(entry.nutrients.protein)} · C ${_number(entry.nutrients.carbs)} · F ${_number(entry.nutrients.fat)} g'),
                                       onTap: disabled
                                           ? null
                                           : () => _editor(entry: entry),
@@ -466,26 +466,26 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                           itemBuilder: (_) => const [
                                                 PopupMenuItem(
                                                     value: 'edit',
-                                                    child: Text('Editar')),
+                                                    child: Text('Edit')),
                                                 PopupMenuItem(
                                                     value: 'copy',
                                                     child: Text(
-                                                        'Copiar a otra fecha')),
+                                                        'Copy to another date')),
                                                 PopupMenuItem(
                                                     value: 'save_food',
                                                     child: Text(
-                                                        'Guardar como alimento')),
+                                                        'Save as food')),
                                                 PopupMenuItem(
                                                     value: 'delete',
-                                                    child: Text('Eliminar')),
+                                                    child: Text('Delete')),
                                               ])))),
                         ],
                         const SizedBox(height: 24),
                         SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Día completo'),
+                            title: const Text('Day complete'),
                             subtitle: const Text(
-                                'Confirma cuando hayas registrado todo. Un día incompleto no equivale a cero calorías.'),
+                                'Turn on once you\'ve logged everything. An incomplete day doesn\'t count as zero calories.'),
                             value: service.isComplete,
                             onChanged: disabled || _date.isAfter(DateTime.now())
                                 ? null
@@ -499,7 +499,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         onPressed:
                             disabled ? null : () => _editor(catalog: true),
                         icon: const Icon(Icons.add),
-                        label: const Text('Crear alimento')),
+                        label: const Text('Create food')),
                     OutlinedButton.icon(
                         onPressed: disabled
                             ? null
@@ -509,17 +509,17 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                     builder: (_) => NutritionCaptureScreen(
                                         date: nutritionDate(_date)))),
                         icon: const Icon(Icons.document_scanner),
-                        label: const Text('Buscar, escanear o fotografiar')),
+                        label: const Text('Search, scan or take a photo')),
                     const SizedBox(height: 16),
                     TextField(
                         decoration: const InputDecoration(
-                            labelText: 'Buscar en mis alimentos',
+                            labelText: 'Search my foods',
                             prefixIcon: Icon(Icons.search)),
                         onChanged: (value) => setState(() => _search = value)),
                     const SizedBox(height: 12),
                     if (service.foods.isEmpty && !service.isLoading)
                       const Text(
-                          'Guarda los valores de la etiqueta por 100 g, 100 ml o porción para reutilizarlos.'),
+                          'Save label values per 100 g, 100 ml or serving to reuse them.'),
                     ...service.foods
                         .where((food) => food.name
                             .toLowerCase()
@@ -528,7 +528,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                             child: ListTile(
                                 title: Text(food.name),
                                 subtitle: Text(
-                                    '${_number(food.nutrients.calories)} kcal / ${_number(food.baseQuantity)} ${food.unit}'),
+                                    '${_number(food.nutrients.calories)} kcal / ${_number(food.baseQuantity)} ${unitLabel(food.unit)}'),
                                 onTap:
                                     disabled ? null : () => _editor(food: food),
                                 trailing: PopupMenuButton<String>(
@@ -546,13 +546,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                     itemBuilder: (_) => const [
                                           PopupMenuItem(
                                               value: 'add',
-                                              child: Text('Registrar')),
+                                              child: Text('Log')),
                                           PopupMenuItem(
                                               value: 'edit',
-                                              child: Text('Editar alimento')),
+                                              child: Text('Edit food')),
                                           PopupMenuItem(
                                               value: 'delete',
-                                              child: Text('Eliminar')),
+                                              child: Text('Delete')),
                                         ])))),
                   ]),
             ])),
@@ -575,7 +575,7 @@ class _Summary extends StatelessWidget {
               Text('${_number(total.calories)} kcal',
                   style: Theme.of(context).textTheme.headlineMedium),
               if (goal != null) ...[
-                Text('Objetivo: ${_number(goal!.calories)} kcal'),
+                Text('Target: ${_number(goal!.calories)} kcal'),
                 const SizedBox(height: 12),
                 LinearProgressIndicator(
                     value: goal!.calories > 0
@@ -583,15 +583,15 @@ class _Summary extends StatelessWidget {
                         : 0),
                 const SizedBox(height: 8),
                 Text(total.calories <= goal!.calories
-                    ? '${_number(goal!.calories - total.calories)} kcal restantes'
-                    : '${_number(total.calories - goal!.calories)} kcal sobre el objetivo'),
+                    ? '${_number(goal!.calories - total.calories)} kcal left'
+                    : '${_number(total.calories - goal!.calories)} kcal over target'),
               ] else
-                const Text('Sin objetivo configurado'),
+                const Text('No target set'),
               const SizedBox(height: 16),
               Wrap(spacing: 20, runSpacing: 12, children: [
-                _macro('Proteína', total.protein, goal?.protein),
-                _macro('Carbohidratos', total.carbs, goal?.carbs),
-                _macro('Grasa', total.fat, goal?.fat),
+                _macro('Protein', total.protein, goal?.protein),
+                _macro('Carbs', total.carbs, goal?.carbs),
+                _macro('Fat', total.fat, goal?.fat),
               ]),
             ])));
   }
@@ -729,7 +729,7 @@ class _NutritionEditorState extends State<NutritionEditor> {
     } catch (_) {
       if (mounted) {
         setState(() => _error =
-            'No se pudo guardar. Comprueba los datos y la conexión. Puedes reintentar sin duplicar el registro.');
+            'Couldn\'t save. Check the values and your connection. You can retry without creating a duplicate.');
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -764,7 +764,7 @@ class _NutritionEditorState extends State<NutritionEditor> {
               validator: (value) {
                 final n = nutritionNumber(value ?? '');
                 return n == null || n > 1000000 || (positive && n <= 0)
-                    ? 'Introduce un número ${positive ? 'mayor que cero' : 'no negativo'} válido'
+                    ? 'Enter a valid ${positive ? 'number greater than zero' : 'non-negative number'}'
                     : null;
               }));
 
@@ -787,28 +787,28 @@ class _NutritionEditorState extends State<NutritionEditor> {
                   children: [
                     Text(
                         widget.goal
-                            ? 'Objetivos diarios'
+                            ? 'Daily targets'
                             : widget.catalog
-                                ? 'Alimento reutilizable'
+                                ? 'Reusable food'
                                 : widget.copy
-                                    ? 'Copiar comida'
+                                    ? 'Copy food'
                                     : widget.entry != null
-                                        ? 'Editar comida'
-                                        : 'Registrar comida',
+                                        ? 'Edit food'
+                                        : 'Log food',
                         style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 16),
                     if (widget.goal)
                       Text(
-                          'Se aplican desde $_date hasta el siguiente cambio de objetivo.'),
+                          'Applies from $_date until the next target change.'),
                     if (!widget.goal) ...[
                       TextFormField(
                           controller: _name,
                           enabled: !_saving,
                           maxLength: 200,
                           decoration:
-                              const InputDecoration(labelText: 'Nombre'),
+                              const InputDecoration(labelText: 'Name'),
                           validator: (v) => v == null || v.trim().isEmpty
-                              ? 'Introduce un nombre'
+                              ? 'Enter a name'
                               : null),
                       const SizedBox(height: 12),
                       if (!widget.catalog) ...[
@@ -816,10 +816,10 @@ class _NutritionEditorState extends State<NutritionEditor> {
                             initialValue: _meal,
                             isExpanded: true,
                             decoration:
-                                const InputDecoration(labelText: 'Comida'),
+                                const InputDecoration(labelText: 'Meal'),
                             items: nutritionMeals
                                 .map((m) =>
-                                    DropdownMenuItem(value: m, child: Text(m)))
+                                    DropdownMenuItem(value: m, child: Text(mealLabel(m))))
                                 .toList(),
                             onChanged: _saving
                                 ? null
@@ -829,7 +829,7 @@ class _NutritionEditorState extends State<NutritionEditor> {
                       if (widget.copy)
                         TextButton.icon(
                             icon: const Icon(Icons.calendar_month),
-                            label: Text('Fecha: $_date'),
+                            label: Text('Date: $_date'),
                             onPressed: _saving
                                 ? null
                                 : () async {
@@ -846,17 +846,17 @@ class _NutritionEditorState extends State<NutritionEditor> {
                       _numeric(
                           _quantity,
                           widget.catalog
-                              ? 'Cantidad de referencia'
-                              : 'Cantidad consumida',
+                              ? 'Reference amount'
+                              : 'Amount eaten',
                           positive: true),
                       DropdownButtonFormField<String>(
                           initialValue: _unit,
                           isExpanded: true,
                           decoration:
-                              const InputDecoration(labelText: 'Unidad'),
+                              const InputDecoration(labelText: 'Unit'),
                           items: nutritionUnits
                               .map((u) =>
-                                  DropdownMenuItem(value: u, child: Text(u)))
+                                  DropdownMenuItem(value: u, child: Text(unitLabel(u))))
                               .toList(),
                           onChanged: _saving || _scaled
                               ? null
@@ -865,24 +865,24 @@ class _NutritionEditorState extends State<NutritionEditor> {
                     ],
                     if (_scaled) ...[
                       const Text(
-                          'Los nutrientes se ajustan proporcionalmente a la cantidad.'),
+                          'Nutrients scale with the amount.'),
                       if (preview != null)
                         Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             child: Text(
-                                '${_number(preview.calories)} kcal · P ${_number(preview.protein)} · C ${_number(preview.carbs)} · G ${_number(preview.fat)} g')),
+                                '${_number(preview.calories)} kcal · P ${_number(preview.protein)} · C ${_number(preview.carbs)} · F ${_number(preview.fat)} g')),
                     ] else ...[
                       if (!widget.goal)
                         Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Text(widget.catalog
-                                ? 'Valores para la cantidad de referencia indicada.'
-                                : 'Valores totales de la cantidad consumida indicada.')),
-                      _numeric(_macros[0], 'Calorías (kcal)',
+                                ? 'Values for the reference amount above.'
+                                : 'Totals for the amount eaten above.')),
+                      _numeric(_macros[0], 'Calories (kcal)',
                           positive: widget.goal),
-                      _numeric(_macros[1], 'Proteína (g)'),
-                      _numeric(_macros[2], 'Carbohidratos (g)'),
-                      _numeric(_macros[3], 'Grasa (g)'),
+                      _numeric(_macros[1], 'Protein (g)'),
+                      _numeric(_macros[2], 'Carbs (g)'),
+                      _numeric(_macros[3], 'Fat (g)'),
                     ],
                     if (_error != null)
                       Padding(
@@ -892,7 +892,7 @@ class _NutritionEditorState extends State<NutritionEditor> {
                                   color: Theme.of(context).colorScheme.error))),
                     FilledButton(
                         onPressed: _saving ? null : _save,
-                        child: Text(_saving ? 'Guardando…' : 'Guardar')),
+                        child: Text(_saving ? 'Saving…' : 'Save')),
                   ])),
         ));
   }

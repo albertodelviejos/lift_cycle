@@ -81,7 +81,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (user == null) return;
 
     if (_specialShortcutUsed == true) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Este acceso ya se usó.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This shortcut has already been used.')));
       return;
     }
 
@@ -97,19 +97,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Acceso especial', style: context.textStyles.titleLarge?.semiBold),
+                Text('Special shortcut', style: context.textStyles.titleLarge?.semiBold),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Esto iniciará la sesión "Arms & Weak Points #2" de tu programa activo.\n\n'
-                  'Es un atajo de una sola vez y luego se desactivará.',
+                  'This will start the "Arms & Weak Points #2" session from your active program.\n\n'
+                  'It is a one-time shortcut and will be disabled afterwards.',
                   style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 Row(
                   children: [
-                    Expanded(child: OutlinedButton(onPressed: () => context.pop(false), child: const Text('Cancelar'))),
+                    Expanded(child: OutlinedButton(onPressed: () => context.pop(false), child: const Text('Cancel'))),
                     const SizedBox(width: AppSpacing.md),
-                    Expanded(child: FilledButton(onPressed: () => context.pop(true), child: const Text('Iniciar'))),
+                    Expanded(child: FilledButton(onPressed: () => context.pop(true), child: const Text('Start'))),
                   ],
                 ),
               ],
@@ -125,7 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final sessionTypeId = _findArmsWeakPoints2SessionTypeId();
       if (sessionTypeId == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No encontré una sesión "Arms & Weak Points #2" en tu programa activo.')),
+          const SnackBar(content: Text('Couldn\'t find an "Arms & Weak Points #2" session in your active program.')),
         );
         return;
       }
@@ -146,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       debugPrint('$st');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo iniciar la sesión.')),
+        const SnackBar(content: Text('Couldn\'t start the session.')),
       );
     } finally {
       if (mounted) setState(() => _loadingSpecialShortcut = false);
@@ -202,7 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _nameError = 'El nombre no puede estar vacío');
+      setState(() => _nameError = 'Name can\'t be empty');
       return;
     }
 
@@ -214,12 +214,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await userService.updateUser(user.copyWith(name: name, updatedAt: DateTime.now()));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Perfil actualizado')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated')));
       }
     } catch (e) {
       debugPrint('Failed to update profile: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar el perfil')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn\'t save profile')));
       }
     } finally {
       if (mounted) setState(() => _savingName = false);
@@ -234,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       debugPrint('Sign out error: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cerrar sesión')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn\'t sign out')));
       }
     }
   }
@@ -265,7 +265,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       initialDate: initial,
       firstDate: DateTime(now.year - 120, 1, 1),
       lastDate: now,
-      helpText: 'Fecha de nacimiento',
+      helpText: 'Date of birth',
     );
     if (picked != null && mounted) {
       setState(() => _birthDate = picked);
@@ -291,19 +291,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final steps = int.tryParse(_stepsController.text.trim());
 
     if (height != null && (height < 50 || height > 260)) {
-      setState(() => _profileError = 'Altura inválida (usa cm: 50–260)');
+      setState(() => _profileError = 'Invalid height (use cm: 50–260)');
       return;
     }
     if (weight != null && (weight <= 0 || weight > 1000)) {
-      setState(() => _profileError = 'Peso inválido');
+      setState(() => _profileError = 'Invalid weight');
       return;
     }
     if (bodyFat != null && (bodyFat < 0 || bodyFat > 80)) {
-      setState(() => _profileError = '% grasa inválido (0–80)');
+      setState(() => _profileError = 'Invalid body fat % (0–80)');
       return;
     }
     if (_stepsController.text.trim().isNotEmpty && (steps == null || steps < 0 || steps > 200000)) {
-      setState(() => _profileError = 'Pasos inválidos (0–200000)');
+      setState(() => _profileError = 'Invalid steps (0–200000)');
       return;
     }
 
@@ -328,12 +328,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Datos guardados')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Details saved')));
       }
     } catch (e) {
       debugPrint('Failed to save profile: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron guardar los datos')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn\'t save details')));
       }
     } finally {
       if (mounted) setState(() => _savingProfile = false);
@@ -358,7 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: AppSpacing.paddingMd,
         children: [
           const SizedBox(height: AppSpacing.md),
-          Text('Cuenta', style: context.textStyles.titleLarge?.semiBold),
+          Text('Account', style: context.textStyles.titleLarge?.semiBold),
           const SizedBox(height: AppSpacing.md),
           Card(
             child: Padding(
@@ -381,7 +381,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(user?.name ?? 'Usuario', style: context.textStyles.titleMedium?.semiBold),
+                            Text(user?.name ?? 'User', style: context.textStyles.titleMedium?.semiBold),
                             const SizedBox(height: AppSpacing.xs),
                             Text(user?.email ?? '', style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant)),
                           ],
@@ -390,7 +390,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       TextButton.icon(
                         onPressed: _savingName ? null : _signOut,
                         icon: Icon(Icons.logout, color: cs.primary),
-                        label: Text('Salir', style: TextStyle(color: cs.primary)),
+                        label: Text('Sign out', style: TextStyle(color: cs.primary)),
                       ),
                     ],
                   ),
@@ -398,7 +398,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   TextField(
                     controller: _nameController,
                     decoration: InputDecoration(
-                      labelText: 'Nombre',
+                      labelText: 'Name',
                       prefixIcon: const Icon(Icons.badge_outlined),
                       errorText: _nameError,
                     ),
@@ -418,13 +418,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
                             )
                           : Icon(Icons.save_outlined, color: cs.onPrimary),
-                      label: Text(_savingName ? 'Guardando...' : 'Guardar cambios', style: TextStyle(color: cs.onPrimary)),
+                      label: Text(_savingName ? 'Saving...' : 'Save changes', style: TextStyle(color: cs.onPrimary)),
                     ),
                   ),
                   if (kIsWeb) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      'Tu sesión se mantiene en el navegador. Puedes cerrar sesión cuando quieras.',
+                      'You stay signed in on this browser. You can sign out at any time.',
                       style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                     ),
                   ],
@@ -433,36 +433,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text('Recordatorios', style: context.textStyles.titleLarge?.semiBold),
+          Text('Reminders', style: context.textStyles.titleLarge?.semiBold),
           const SizedBox(height: AppSpacing.md),
           Card(child: Column(children: [
             SwitchListTile(
               secondary: const Icon(Icons.fitness_center_rounded),
-              title: const Text('Recordarme entrenar'),
-              subtitle: const Text('Aviso a las 20:00 si no he registrado un entreno'),
+              title: const Text('Workout reminder'),
+              subtitle: const Text('Notify me at 20:00 if I haven\'t logged a workout'),
               value: streakService.workoutReminder,
               onChanged: user == null ? null : (enabled) async {
                 final granted = await streakService.setReminder(user.id, meals: false, enabled: enabled);
                 if (!granted && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Activa las notificaciones de Lift Cycle en Ajustes para recibir recordatorios.')));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turn on Lift Cycle notifications in Settings to get reminders.')));
                 }
               },
             ),
             SwitchListTile(
               secondary: const Icon(Icons.restaurant_rounded),
-              title: const Text('Recordarme registrar comidas'),
-              subtitle: const Text('Aviso a las 21:00 si aún no he registrado comidas'),
+              title: const Text('Meal logging reminder'),
+              subtitle: const Text('Notify me at 21:00 if I haven\'t logged any meals'),
               value: streakService.mealReminder,
               onChanged: user == null ? null : (enabled) async {
                 final granted = await streakService.setReminder(user.id, meals: true, enabled: enabled);
                 if (!granted && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Activa las notificaciones de Lift Cycle en Ajustes para recibir recordatorios.')));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turn on Lift Cycle notifications in Settings to get reminders.')));
                 }
               },
             ),
           ])),
           const SizedBox(height: AppSpacing.xl),
-          Text('Biblioteca', style: context.textStyles.titleLarge?.semiBold),
+          Text('Library', style: context.textStyles.titleLarge?.semiBold),
           const SizedBox(height: AppSpacing.md),
           Card(
             child: Column(
@@ -475,7 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Icon(Icons.fitness_center, color: cs.onTertiaryContainer),
                   ),
                   title: const Text('Exercises'),
-                  subtitle: const Text('Crea y edita tu librería de ejercicios'),
+                  subtitle: const Text('Create and edit your exercise library'),
                   trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
                   onTap: user == null ? null : () => context.push(AppRoutes.exercises),
                 ),
@@ -483,7 +483,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          Text('Datos personales', style: context.textStyles.titleLarge?.semiBold),
+          Text('Personal details', style: context.textStyles.titleLarge?.semiBold),
           const SizedBox(height: AppSpacing.md),
           Card(
             child: Padding(
@@ -506,10 +506,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Perfil', style: context.textStyles.titleMedium?.semiBold),
+                            Text('Profile', style: context.textStyles.titleMedium?.semiBold),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              'Se usa para cálculos como calorías y progreso.',
+                              'Used for calculations like calories and progress.',
                               style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                             ),
                           ],
@@ -523,14 +523,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     isExpanded: true,
                     initialValue: (_sex == null || (_sex ?? '').isEmpty) ? null : _sex,
                     decoration: const InputDecoration(
-                      labelText: 'Sexo',
+                      labelText: 'Sex',
                       prefixIcon: Icon(Icons.wc_outlined),
                     ),
                     items: const [
-                      DropdownMenuItem(value: 'male', child: Text('Hombre')),
-                      DropdownMenuItem(value: 'female', child: Text('Mujer')),
-                      DropdownMenuItem(value: 'other', child: Text('Otro')),
-                      DropdownMenuItem(value: 'unspecified', child: Text('Prefiero no decirlo')),
+                      DropdownMenuItem(value: 'male', child: Text('Male')),
+                      DropdownMenuItem(value: 'female', child: Text('Female')),
+                      DropdownMenuItem(value: 'other', child: Text('Other')),
+                      DropdownMenuItem(value: 'unspecified', child: Text('Prefer not to say')),
                     ],
                     onChanged: _savingProfile ? null : (v) => setState(() => _sex = v),
                   ),
@@ -539,7 +539,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: _savingProfile ? null : _pickBirthDate,
                     child: InputDecorator(
                       decoration: const InputDecoration(
-                        labelText: 'Fecha de nacimiento',
+                        labelText: 'Date of birth',
                         prefixIcon: Icon(Icons.cake_outlined),
                       ),
                       child: Row(
@@ -547,14 +547,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Expanded(
                             child: Text(
                               _birthDate == null
-                                  ? 'Seleccionar'
+                                  ? 'Select'
                                   : _formatDateYmd(_birthDate!),
                               style: context.textStyles.bodyMedium,
                             ),
                           ),
                           if (age != null)
                             Text(
-                              '${age}a',
+                              '$age yrs',
                               style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                             ),
                           const SizedBox(width: AppSpacing.sm),
@@ -571,7 +571,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           controller: _heightController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           decoration: const InputDecoration(
-                            labelText: 'Altura (cm)',
+                            labelText: 'Height (cm)',
                             prefixIcon: Icon(Icons.height_outlined),
                           ),
                         ),
@@ -582,7 +582,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           controller: _weightController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           decoration: InputDecoration(
-                            labelText: useKg ? 'Peso (kg)' : 'Peso (lb)',
+                            labelText: useKg ? 'Weight (kg)' : 'Weight (lb)',
                             prefixIcon: const Icon(Icons.monitor_weight_outlined),
                           ),
                         ),
@@ -594,7 +594,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     controller: _bodyFatController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
-                      labelText: 'Grasa corporal (%)',
+                      labelText: 'Body fat (%)',
                       prefixIcon: Icon(Icons.percent_outlined),
                     ),
                   ),
@@ -603,7 +603,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     controller: _stepsController,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
-                      labelText: 'Pasos (hoy)',
+                      labelText: 'Steps (today)',
                       prefixIcon: Icon(Icons.directions_walk_outlined),
                     ),
                   ),
@@ -630,12 +630,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
                             )
                           : Icon(Icons.save_outlined, color: cs.onPrimary),
-                      label: Text(_savingProfile ? 'Guardando...' : 'Guardar datos', style: TextStyle(color: cs.onPrimary)),
+                      label: Text(_savingProfile ? 'Saving...' : 'Save details', style: TextStyle(color: cs.onPrimary)),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Tip: peso, grasa y pasos se guardan como medición de hoy (body metrics).',
+                    'Tip: weight, body fat and steps are saved as today\'s body metrics.',
                     style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                   ),
                 ],
@@ -699,7 +699,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (!bodyMetricsService.isAppleHealthSupported) {
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Apple Health solo funciona en un iPhone (HealthKit). En el preview web no se puede conectar.')),
+                          const SnackBar(content: Text('Apple Health only works on an iPhone (HealthKit). It can\'t be connected from the web preview.')),
                         );
                         return;
                       }
@@ -708,7 +708,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (userId == null) {
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Necesitas iniciar sesión para sincronizar.')),
+                          const SnackBar(content: Text('Sign in to sync.')),
                         );
                         return;
                       }
@@ -719,26 +719,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (!granted) {
                             if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Permisos no concedidos. Revisa permisos de Salud en Ajustes.')),
+                              const SnackBar(content: Text('Permission not granted. Check Health permissions in Settings.')),
                             );
                             return;
                           }
                         }
 
                         if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sincronizando con Apple Health...')));
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Syncing with Apple Health...')));
 
                         await bodyMetricsService.syncFromHealth(userId, userUsesKg: useKg);
 
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Apple Health sincronizado (peso, grasa y pasos).')),
+                          const SnackBar(content: Text('Apple Health synced (weight, body fat and steps).')),
                         );
                       } catch (e) {
                         debugPrint('Apple Health sync failed: $e');
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('No se pudo sincronizar. Revisa permisos de Salud y vuelve a intentar.')),
+                          const SnackBar(content: Text('Couldn\'t sync. Check Health permissions and try again.')),
                           );
                       }
                     },
@@ -748,7 +748,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          Text('Accesos especiales', style: context.textStyles.titleLarge?.semiBold),
+          Text('Special shortcuts', style: context.textStyles.titleLarge?.semiBold),
           const SizedBox(height: AppSpacing.md),
           Card(
             child: Column(
@@ -760,9 +760,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(AppRadius.lg)),
                     child: Icon(Icons.bolt, color: cs.onPrimaryContainer),
                   ),
-                  title: const Text('Iniciar “Arms & Weak Points #2” (solo 1 vez)'),
+                  title: const Text('Start “Arms & Weak Points #2” (one time only)'),
                   subtitle: Text(
-                    (_specialShortcutUsed ?? false) ? 'Ya usado' : 'Solo para esta vez, en tu cuenta',
+                    (_specialShortcutUsed ?? false) ? 'Already used' : 'One time only, on your account',
                     style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                   ),
                   trailing: _loadingSpecialShortcut

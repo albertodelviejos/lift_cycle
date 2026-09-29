@@ -40,7 +40,7 @@ class ExercisesScreen extends StatelessWidget {
       body: user == null
           ? Center(
               child: Text(
-                'Inicia sesión para crear ejercicios.',
+                'Sign in to create exercises.',
                 style: context.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant),
               ),
             )
@@ -102,10 +102,10 @@ class _EmptyExercisesCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Crea tu primer ejercicio', style: context.textStyles.titleMedium?.semiBold),
+            Text('Create your first exercise', style: context.textStyles.titleMedium?.semiBold),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Define sets, rango de reps, RPE, descanso y más. Luego podrás asignarlos a sesiones.',
+              'Set sets, rep range, RPE, rest and more. Then add them to your sessions.',
               style: context.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -114,7 +114,7 @@ class _EmptyExercisesCard extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: onCreate,
                 icon: Icon(Icons.add_circle_outline, color: cs.onPrimary),
-                label: Text('Crear ejercicio', style: TextStyle(color: cs.onPrimary)),
+                label: Text('Create exercise', style: TextStyle(color: cs.onPrimary)),
               ),
             ),
           ],
@@ -132,7 +132,7 @@ class _ExerciseListTile extends StatelessWidget {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => _ConfirmDeleteSheet(title: 'Eliminar "${exercise.name}"?'),
+      builder: (ctx) => _ConfirmDeleteSheet(title: 'Delete "${exercise.name}"?'),
     );
     return confirmed ?? false;
   }
@@ -142,7 +142,7 @@ class _ExerciseListTile extends StatelessWidget {
       await context.read<ExerciseService>().deleteExercise(exercise.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ejercicio eliminado: ${exercise.name}')),
+          SnackBar(content: Text('Exercise deleted: ${exercise.name}')),
         );
       }
       return true;
@@ -153,10 +153,10 @@ class _ExerciseListTile extends StatelessWidget {
         final isFk = msg.contains('foreign key') || msg.contains('violates foreign key') || msg.contains('23503');
         final isRls = msg.contains('permission') || msg.contains('rls') || msg.contains('row-level') || msg.contains('42501');
         final text = isFk
-            ? 'No se puede eliminar un ejercicio con historial de entrenamientos.'
+            ? 'Can\'t delete an exercise that has workout history.'
             : isRls
-                ? 'No se pudo eliminar por permisos (RLS).'
-                : 'No se pudo eliminar.';
+                ? 'Couldn\'t delete: permission denied (RLS).'
+                : 'Couldn\'t delete.';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
         if (userId != null) await context.read<ExerciseService>().loadExercises(userId);
       }
@@ -205,7 +205,7 @@ class _ExerciseListTile extends StatelessWidget {
           trailing: userId == null
               ? Icon(Icons.chevron_right, color: cs.onSurfaceVariant)
               : PopupMenuButton<_ExerciseRowAction>(
-                  tooltip: 'Acciones',
+                  tooltip: 'Actions',
                   icon: Icon(Icons.more_horiz, color: cs.onSurfaceVariant),
                   onSelected: (action) async {
                     if (action == _ExerciseRowAction.edit) {
@@ -223,8 +223,8 @@ class _ExerciseListTile extends StatelessWidget {
                     }
                   },
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: _ExerciseRowAction.edit, child: Text('Editar')),
-                    PopupMenuItem(value: _ExerciseRowAction.delete, child: Text('Eliminar')),
+                    PopupMenuItem(value: _ExerciseRowAction.edit, child: Text('Edit')),
+                    PopupMenuItem(value: _ExerciseRowAction.delete, child: Text('Delete')),
                   ],
                 ),
           onTap: userId == null
@@ -259,14 +259,14 @@ class _ConfirmDeleteSheet extends StatelessWidget {
         children: [
           Text(title, style: context.textStyles.titleMedium?.semiBold),
           const SizedBox(height: AppSpacing.sm),
-          Text('Esta acción no se puede deshacer.', style: context.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant)),
+          Text('This can\'t be undone.', style: context.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant)),
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => context.pop(false),
-                  child: const Text('Cancelar'),
+                  child: const Text('Cancel'),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -274,7 +274,7 @@ class _ConfirmDeleteSheet extends StatelessWidget {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: cs.error),
                   onPressed: () => context.pop(true),
-                  child: Text('Eliminar', style: TextStyle(color: cs.onError)),
+                  child: Text('Delete', style: TextStyle(color: cs.onError)),
                 ),
               ),
             ],
@@ -424,7 +424,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Aviso: algunos campos no se guardaron en Supabase (faltan columnas en la tabla "exercises"): ${missing.join(', ')}',
+              'Warning: some fields weren\'t saved to Supabase (missing columns in the "exercises" table): ${missing.join(', ')}',
             ),
             duration: const Duration(seconds: 5),
           ),
@@ -435,7 +435,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
       debugPrint('Save exercise error: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo guardar el ejercicio. Revisa Supabase/columnas.')),
+          const SnackBar(content: Text('Couldn\'t save the exercise. Check Supabase columns.')),
         );
       }
     } finally {
@@ -448,7 +448,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
-      builder: (_) => _ConfirmDeleteSheet(title: 'Eliminar "${widget.existing!.name}"?'),
+      builder: (_) => _ConfirmDeleteSheet(title: 'Delete "${widget.existing!.name}"?'),
     );
     if (confirmed != true || !mounted) return;
 
@@ -457,7 +457,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
       await context.read<ExerciseService>().deleteExercise(widget.existing!.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ejercicio eliminado: ${widget.existing!.name}')),
+          SnackBar(content: Text('Exercise deleted: ${widget.existing!.name}')),
         );
         context.pop(true);
       }
@@ -468,10 +468,10 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
         final isFk = msg.contains('foreign key') || msg.contains('violates foreign key') || msg.contains('23503');
         final isRls = msg.contains('permission') || msg.contains('rls') || msg.contains('row-level') || msg.contains('42501');
         final text = isFk
-            ? 'No se puede eliminar un ejercicio con historial de entrenamientos.'
+            ? 'Can\'t delete an exercise that has workout history.'
             : isRls
-                ? 'No se pudo eliminar por permisos (RLS).'
-                : 'No se pudo eliminar.';
+                ? 'Couldn\'t delete: permission denied (RLS).'
+                : 'Couldn\'t delete.';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
       }
     } finally {
@@ -499,15 +499,15 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
               Text(isEditing ? 'Edit exercise' : 'New exercise', style: context.textStyles.titleLarge?.semiBold),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Estos datos se usarán como “plantilla” al agregar el ejercicio a una sesión.',
+                'These values are used as a template when you add the exercise to a session.',
                 style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
               ),
               const SizedBox(height: AppSpacing.lg),
               TextFormField(
                 controller: _name,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Nombre', prefixIcon: Icon(Icons.drive_file_rename_outline)),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio' : null,
+                decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.drive_file_rename_outline)),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
               ),
               const SizedBox(height: AppSpacing.md),
               _TwoColRow(
@@ -548,7 +548,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   validator: (v) {
                     final n = _tryInt(v ?? '');
                     if ((v ?? '').trim().isEmpty) return null;
-                    if (n == null || n < 0) return 'Número inválido';
+                    if (n == null || n < 0) return 'Invalid number';
                     return null;
                   },
                 ),
@@ -559,9 +559,9 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   decoration: const InputDecoration(labelText: 'Working sets', prefixIcon: Icon(Icons.fitness_center_outlined)),
                   validator: (v) {
                     final t = (v ?? '').trim();
-                    if (t.isEmpty) return 'Obligatorio';
+                    if (t.isEmpty) return 'Required';
                     final n = _tryInt(t);
-                    if (n == null || n <= 0) return 'Debe ser > 0';
+                    if (n == null || n <= 0) return 'Must be > 0';
                     return null;
                   },
                 ),
@@ -576,7 +576,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   validator: (v) {
                     final n = _tryInt(v ?? '');
                     if ((v ?? '').trim().isEmpty) return null;
-                    if (n == null || n <= 0) return 'Inválido';
+                    if (n == null || n <= 0) return 'Invalid';
                     return null;
                   },
                 ),
@@ -588,9 +588,9 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   validator: (v) {
                     final n = _tryInt(v ?? '');
                     if ((v ?? '').trim().isEmpty) return null;
-                    if (n == null || n <= 0) return 'Inválido';
+                    if (n == null || n <= 0) return 'Invalid';
                     final min = _tryInt(_repsMin.text);
-                    if (min != null && n < min) return 'Debe ser ≥ min';
+                    if (min != null && n < min) return 'Must be ≥ min';
                     return null;
                   },
                 ),
@@ -634,7 +634,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   final t = (v ?? '').trim();
                   if (t.isEmpty) return null;
                   final n = _tryInt(t);
-                  if (n == null || n < 0) return 'Número inválido';
+                  if (n == null || n < 0) return 'Invalid number';
                   return null;
                 },
               ),
@@ -653,7 +653,7 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   icon: _saving
                       ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
                       : Icon(Icons.save_outlined, color: cs.onPrimary),
-                  label: Text(_saving ? 'Guardando...' : 'Guardar', style: TextStyle(color: cs.onPrimary)),
+                  label: Text(_saving ? 'Saving...' : 'Save', style: TextStyle(color: cs.onPrimary)),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -664,14 +664,14 @@ class _ExerciseEditorSheetState extends State<ExerciseEditorSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _saving ? null : _deleteExisting,
                     icon: Icon(Icons.delete_outline, color: cs.error),
-                    label: Text('Eliminar ejercicio', style: TextStyle(color: cs.error)),
+                    label: Text('Delete exercise', style: TextStyle(color: cs.error)),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
               if (kIsWeb)
                 Text(
-                  'Tip: si usas YouTube, pega el link completo. Luego puedes abrirlo desde el detalle del ejercicio (próximo paso).',
+                  'Tip: for YouTube, paste the full link. You can then open it from the exercise details.',
                   style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                 ),
               const SizedBox(height: AppSpacing.sm),

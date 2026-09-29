@@ -138,13 +138,13 @@ void main() {
         home: DietScreen(week: service.week, service: service)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Cambia la cena');
-    await tester.tap(find.byTooltip('Enviar petición'));
+    await tester.tap(find.byTooltip('Send request'));
     await tester.pumpAndSettle();
     expect(service.accepted, 0);
     expect(service.plans.first.name, 'Cena anterior');
-    await tester.ensureVisible(find.text('Aplicar al menú'));
+    await tester.ensureVisible(find.text('Apply to menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aplicar al menú'));
+    await tester.tap(find.text('Apply to menu'));
     await tester.pumpAndSettle();
     expect(service.accepted, 1);
     expect(service.plans.first.name, 'Arroz rápido');
@@ -157,12 +157,12 @@ void main() {
         theme: lightTheme,
         home: DietScreen(week: service.week, service: service)));
     await tester.pumpAndSettle();
-    expect(find.text('Mis necesidades'), findsOneWidget);
-    await tester.tap(find.text('Guardar necesidades'));
+    expect(find.text('My needs'), findsOneWidget);
+    await tester.tap(find.text('Save needs'));
     await tester.pumpAndSettle();
-    expect(find.text('Completa este dato'), findsWidgets);
+    expect(find.text('Fill in this field'), findsWidgets);
     expect(service.preferences, isEmpty);
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -177,9 +177,9 @@ void main() {
     await tester.pumpWidget(
         MaterialApp(home: DietScreen(week: service.week, service: service)));
     await tester.pumpAndSettle();
-    expect(find.text('Ritmo observado: -0.20 kg/semana'), findsOneWidget);
-    await tester.ensureVisible(find.text('Adaptar menú a mi progreso'));
-    await tester.tap(find.text('Adaptar menú a mi progreso'));
+    expect(find.text('Observed rate: -0.20 kg/week'), findsOneWidget);
+    await tester.ensureVisible(find.text('Adapt menu to my progress'));
+    await tester.tap(find.text('Adapt menu to my progress'));
     await tester.pumpAndSettle();
     expect(service.adaptations, 1);
     expect(service.accepted, 0);

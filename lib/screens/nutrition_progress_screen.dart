@@ -129,7 +129,7 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
           results[5].isEmpty ? null : results[5].first['date'] as String;
       _calculate();
     } catch (_) {
-      if (mounted) _error = 'No se pudo cargar la evolución. Reintenta.';
+      if (mounted) _error = 'Couldn\'t load your progress. Try again.';
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -176,7 +176,7 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
     } catch (_) {
       if (mounted) {
         setState(() => _error =
-            'No se pudo guardar. Puede que ya hayas aceptado una revisión en los últimos 7 días.');
+            'Couldn\'t save. You may have already accepted a review in the last 7 days.');
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -189,7 +189,7 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
         _today.difference(DateTime.parse(_lastReview!)).inDays >= 7;
     final days = _weights.keys.toList()..sort();
     return Scaffold(
-        appBar: AppBar(title: const Text('Evolución nutricional')),
+        appBar: AppBar(title: const Text('Nutrition progress')),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : Form(
@@ -198,9 +198,9 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                   if (_error != null) ...[
                     Text(_error!),
                     TextButton(
-                        onPressed: _load, child: const Text('Reintentar'))
+                        onPressed: _load, child: const Text('Retry'))
                   ],
-                  Text('Peso registrado · kg',
+                  Text('Logged weight · kg',
                       style: Theme.of(context).textTheme.titleLarge),
                   if (days.length >= 2)
                     Padding(
@@ -230,15 +230,15 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                     const Padding(
                         padding: EdgeInsets.symmetric(vertical: 16),
                         child: Text(
-                            'Registra tu peso en Progreso o impórtalo desde Apple Health.')),
+                            'Log your weight in Progress or import it from Apple Health.')),
                   const Text(
-                      'Últimos 28 días. Los días sin registro no se consideran ingesta cero.'),
+                      'Last 28 days. Days without logs aren\'t counted as zero intake.'),
                   const SizedBox(height: 20),
                   if (_automatic) ...[
                     Text(
-                        'Objetivo automático: ${_goal?.nutrients.calories.round() ?? "—"} kcal/día'),
+                        'Automatic target: ${_goal?.nutrients.calories.round() ?? "—"} kcal/day'),
                     const Text(
-                        'La app revisa el objetivo al abrir Alimentación, como máximo una vez por semana. El peso y la ingesta registrados ayudan a ajustar la estimación.'),
+                        'The app reviews your target when you open Food, at most once a week. Your logged weight and intake help refine the estimate.'),
                     OutlinedButton.icon(
                         onPressed: () => Navigator.push(
                             context,
@@ -246,7 +246,7 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                                 builder: (_) =>
                                     DietScreen(week: DateTime.now()))),
                         icon: const Icon(Icons.restaurant_menu),
-                        label: const Text('Adaptar mi dieta')),
+                        label: const Text('Adapt my diet')),
                     FilledButton(
                         onPressed: () async {
                           await Navigator.push(
@@ -256,20 +256,20 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                                       const NutritionTargetScreen()));
                           if (mounted) await _load();
                         },
-                        child: const Text('Cambiar objetivo de peso')),
+                        child: const Text('Change target weight')),
                   ] else ...[
                     TextFormField(
                         controller: _target,
                         enabled: !_saving,
                         decoration: const InputDecoration(
-                            labelText: 'Peso objetivo (kg)'),
+                            labelText: 'Target weight (kg)'),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         onChanged: (_) => setState(_calculate),
                         validator: (v) {
                           final n = nutritionNumber(v ?? '');
                           return n == null || n < 30 || n > 350
-                              ? 'Introduce un peso entre 30 y 350 kg'
+                              ? 'Enter a weight between 30 and 350 kg'
                               : null;
                         }),
                     const SizedBox(height: 12),
@@ -278,14 +278,14 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                         enabled: !_saving,
                         decoration: const InputDecoration(
                             labelText:
-                                'Ritmo deseado (kg/semana, 0 para mantener)'),
+                                'Target rate (kg/week, 0 to maintain)'),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         onChanged: (_) => setState(_calculate),
                         validator: (v) {
                           final n = nutritionNumber(v ?? '');
                           return n == null || n > 1
-                              ? 'Introduce un ritmo entre 0 y 1'
+                              ? 'Enter a rate between 0 and 1'
                               : null;
                         }),
                     CheckboxListTile(
@@ -297,47 +297,47 @@ class _NutritionProgressScreenState extends State<NutritionProgressScreen> {
                                   _eligible = v!;
                                   _calculate();
                                 }),
-                        title: const Text('Activar propuestas experimentales'),
+                        title: const Text('Enable experimental suggestions'),
                         subtitle: const Text(
-                            'Para adultos, fuera del embarazo y la lactancia. Mantén objetivos manuales si necesitas un plan clínico.')),
+                            'For adults who aren\'t pregnant or breastfeeding. Keep manual targets if you need a clinical plan.')),
                     OutlinedButton(
                         onPressed: _saving ? null : () => _save(),
-                        child: const Text('Guardar preferencias')),
+                        child: const Text('Save preferences')),
                     const SizedBox(height: 24),
-                    Text('Revisión semanal',
+                    Text('Weekly review',
                         style: Theme.of(context).textTheme.titleLarge),
                     if (_review == null)
                       const Text(
-                          'Para proponer un ajuste necesitamos objetivos configurados, 21 días consecutivos con ingesta completa y al menos 10 pesajes que cubran 19 días. Los cambios bruscos o datos insuficientes pausan los ajustes.')
+                          'To suggest an adjustment we need targets set up, 21 consecutive days of complete intake logs and at least 10 weigh-ins spanning 19 days. Sudden changes or insufficient data pause adjustments.')
                     else ...[
                       Text(
-                          'Tendencia: ${_review!.trendKg.toStringAsFixed(1)} kg · ${_review!.weeklyChangeKg.toStringAsFixed(2)} kg/semana'),
+                          'Trend: ${_review!.trendKg.toStringAsFixed(1)} kg · ${_review!.weeklyChangeKg.toStringAsFixed(2)} kg/week'),
                       Text(
-                          'Ingesta media: ${_review!.meanCalories.round()} kcal/día'),
+                          'Average intake: ${_review!.meanCalories.round()} kcal/day'),
                       Text(
-                          'Gasto estimado: ${_review!.expenditure.round()} kcal/día'),
+                          'Estimated expenditure: ${_review!.expenditure.round()} kcal/day'),
                       const SizedBox(height: 12),
                       Text(
-                          'Propuesta: ${_goal!.nutrients.calories.round()} → ${_review!.proposed.calories.round()} kcal'),
+                          'Suggested: ${_goal!.nutrients.calories.round()} → ${_review!.proposed.calories.round()} kcal'),
                       Text(
-                          'P ${_review!.proposed.protein.round()} · C ${_review!.proposed.carbs.round()} · G ${_review!.proposed.fat.round()} g'),
+                          'P ${_review!.proposed.protein.round()} · C ${_review!.proposed.carbs.round()} · F ${_review!.proposed.fat.round()} g'),
                       const Text(
-                          'Ajuste máximo de 150 kcal por revisión. Conserva proteína y grasa y ajusta carbohidratos. Es una estimación experimental; líquidos y cambios de composición corporal pueden sesgarla.'),
+                          'Up to 150 kcal per review. Protein and fat stay the same; carbs are adjusted. This is an experimental estimate; fluid shifts and changes in body composition can skew it.'),
                       FilledButton(
                           onPressed: _saving || !available
                               ? null
                               : () => _save(accept: true),
                           child:
-                              const Text('Aceptar objetivos de esta semana')),
+                              const Text('Accept this week\'s targets')),
                       TextButton(
                           onPressed: _saving || !available
                               ? null
                               : () => Navigator.pop(context),
-                          child: const Text('Mantener mis objetivos')),
+                          child: const Text('Keep my targets')),
                     ],
                     if (!available)
                       Text(
-                          'Última revisión aceptada: $_lastReview. La siguiente estará disponible tras 7 días.'),
+                          'Last accepted review: $_lastReview. The next one will be available after 7 days.'),
                   ],
                 ])));
   }

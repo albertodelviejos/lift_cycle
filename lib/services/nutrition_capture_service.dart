@@ -15,7 +15,7 @@ class NutritionCaptureService {
     } catch (e) {
       if (e is StateError) rethrow;
       throw StateError(
-          'El servicio no está disponible. Comprueba la conexión o la configuración del servidor.');
+          'The service isn\'t available. Check your connection or the server configuration.');
     }
   }
 
@@ -63,7 +63,7 @@ class NutritionCaptureService {
       {required bool label}) async {
     final bytes = await photo.readAsBytes();
     if (bytes.length > 5000000) {
-      throw StateError('La imagen supera 5 MB. Elige una foto más pequeña.');
+      throw StateError('The image is over 5 MB. Choose a smaller photo.');
     }
     String? type;
     if (bytes.length > 3 && bytes[0] == 0xff && bytes[1] == 0xd8) type = 'jpeg';
@@ -79,7 +79,7 @@ class NutritionCaptureService {
         ascii.decode(bytes.sublist(8, 12), allowInvalid: true) == 'WEBP') {
       type = 'webp';
     }
-    if (type == null) throw StateError('Usa una imagen JPEG, PNG o WebP.');
+    if (type == null) throw StateError('Use a JPEG, PNG or WebP image.');
     return _call({
       'mode': label ? 'label' : 'plate',
       'image': 'data:image/$type;base64,${base64Encode(bytes)}'

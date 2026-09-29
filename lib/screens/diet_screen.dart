@@ -10,7 +10,7 @@ import 'package:lift_cycle/services/diet_service.dart';
 String _number(double value) =>
     value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1);
 String _macros(Nutrients n) =>
-    '${n.calories.round()} kcal · P ${n.protein.round()} · C ${n.carbs.round()} · G ${n.fat.round()} g';
+    '${n.calories.round()} kcal · P ${n.protein.round()} · C ${n.carbs.round()} · F ${n.fat.round()} g';
 
 class DietScreen extends StatefulWidget {
   final DateTime week;
@@ -40,7 +40,7 @@ class _DietScreenState extends State<DietScreen> {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                   content: Text(
-                      'No se pudo revisar el objetivo. Se conserva el anterior.')));
+                      'Couldn\'t review your target. Keeping the previous one.')));
             }
           }
         }
@@ -89,13 +89,13 @@ class _DietScreenState extends State<DietScreen> {
 
   Future<void> _preferences() async {
     const fields = {
-      'objective': 'Objetivo (mantener, ganar músculo, perder grasa…)',
-      'allergies': 'Alergias e intolerancias (o «ninguna»)',
-      'preferences': 'Alimentos preferidos y alimentos que evitas',
-      'schedule': 'Comidas al día y horarios',
-      'budget': 'Presupuesto y lugar habitual de compra',
-      'cooking': 'Tiempo para cocinar y equipamiento',
-      'needs': 'Otras necesidades que quieres tener en cuenta',
+      'objective': 'Goal (maintain, build muscle, lose fat…)',
+      'allergies': 'Allergies and intolerances (or “none”)',
+      'preferences': 'Foods you like and foods you avoid',
+      'schedule': 'Meals per day and times',
+      'budget': 'Budget and where you usually shop',
+      'cooking': 'Cooking time and equipment',
+      'needs': 'Anything else to take into account',
     };
     final controllers = {
       for (final key in fields.keys)
@@ -106,7 +106,7 @@ class _DietScreenState extends State<DietScreen> {
     final values = await showDialog<Map<String, dynamic>>(
         context: context,
         builder: (context) => AlertDialog(
-                title: const Text('Mis necesidades'),
+                title: const Text('My needs'),
                 content: SizedBox(
                     width: 480,
                     child: SingleChildScrollView(
@@ -116,7 +116,7 @@ class _DietScreenState extends State<DietScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Text(
-                                      'Se guardarán para tus siguientes dietas y se enviarán al asistente cuando uses el chat.'),
+                                      'Saved for your future diets and sent to the assistant when you use the chat.'),
                                   const SizedBox(height: 12),
                                   for (final field in fields.entries)
                                     Padding(
@@ -136,7 +136,7 @@ class _DietScreenState extends State<DietScreen> {
                                               if (['objective', 'allergies']
                                                       .contains(field.key) &&
                                                   (v ?? '').trim().isEmpty) {
-                                                return 'Completa este dato';
+                                                return 'Fill in this field';
                                               }
                                               return null;
                                             })),
@@ -144,7 +144,7 @@ class _DietScreenState extends State<DietScreen> {
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancelar')),
+                      child: const Text('Cancel')),
                   FilledButton(
                       onPressed: () {
                         if (form.currentState!.validate()) {
@@ -154,7 +154,7 @@ class _DietScreenState extends State<DietScreen> {
                           });
                         }
                       },
-                      child: const Text('Guardar necesidades'))
+                      child: const Text('Save needs'))
                 ]));
     for (final controller in controllers.values) {
       controller.dispose();
@@ -177,7 +177,7 @@ class _DietScreenState extends State<DietScreen> {
     await _service.apply();
     if (mounted && _service.error == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Menú, recetas y lista de compra actualizados.')));
+          content: Text('Menu, recipes and shopping list updated.')));
     }
   }
 
@@ -190,16 +190,16 @@ class _DietScreenState extends State<DietScreen> {
             padding: const EdgeInsets.all(16),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Propuesta de dieta',
+              Text('Diet proposal',
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
               const Text(
-                  'Revisa cantidades, ingredientes y restricciones. Los nutrientes son estimaciones. Aplicar sustituye solo las comidas indicadas; tu diario se conserva.'),
+                  'Check quantities, ingredients and restrictions. Nutrients are estimates. Applying replaces only the meals listed; your diary is kept.'),
               if (_service.stale)
                 const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                        'El menú, tus objetivos o tus necesidades han cambiado. Pide una nueva propuesta antes de aplicar.')),
+                        'Your menu, targets or needs have changed. Ask for a new proposal before applying.')),
               for (final change in draft.changes)
                 Builder(builder: (context) {
                   final next = draft.replacement(change);
@@ -211,9 +211,9 @@ class _DietScreenState extends State<DietScreen> {
                   final index = change['recipe'] as int;
                   return ExpansionTile(
                       tilePadding: EdgeInsets.zero,
-                      title: Text('${change['date']} · ${change['meal']}'),
+                      title: Text('${change['date']} · ${mealLabel(change['meal'] as String)}'),
                       subtitle: Text(
-                          '${previous.isEmpty ? 'Sin plan' : previous} → ${next?.name ?? 'Quitar del menú'}${next == null ? '' : '\n${_macros(next.total)}'}'),
+                          '${previous.isEmpty ? 'No plan' : previous} → ${next?.name ?? 'Remove from menu'}${next == null ? '' : '\n${_macros(next.total)}'}'),
                       children: [
                         if (next != null) ...[
                           for (final i in next.ingredients)
@@ -222,7 +222,7 @@ class _DietScreenState extends State<DietScreen> {
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(i.name),
                                 subtitle: Text(
-                                    '${_number(i.quantity)} ${i.unit} · ${i.nutrients.calories.round()} kcal')),
+                                    '${_number(i.quantity)} ${unitLabel(i.unit)} · ${i.nutrients.calories.round()} kcal')),
                           Align(
                               alignment: Alignment.centerLeft,
                               child: Padding(
@@ -236,11 +236,11 @@ class _DietScreenState extends State<DietScreen> {
                 Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                        'Nuevo objetivo desde ${nutritionDate(_service.week.isAfter(DateTime.now()) ? _service.week : DateTime.now())}:\n${_macros(draft.goal!)}')),
+                        'New target from ${nutritionDate(_service.week.isAfter(DateTime.now()) ? _service.week : DateTime.now())}:\n${_macros(draft.goal!)}')),
               if (dates.isNotEmpty)
                 ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: const Text('Totales diarios del menú resultante'),
+                    title: const Text('Daily totals for the resulting menu'),
                     children: [
                       for (final date in dates)
                         ListTile(
@@ -256,10 +256,10 @@ class _DietScreenState extends State<DietScreen> {
                 FilledButton.icon(
                     onPressed: _service.busy || _service.stale ? null : _apply,
                     icon: const Icon(Icons.check),
-                    label: const Text('Aplicar al menú')),
+                    label: const Text('Apply to menu')),
                 TextButton(
                     onPressed: _service.busy ? null : _service.discard,
-                    child: const Text('Descartar'))
+                    child: const Text('Discard'))
               ]),
             ])));
   }
@@ -269,9 +269,9 @@ class _DietScreenState extends State<DietScreen> {
     final disabled =
         _service.busy || !_service.loaded || _service.preferences.isEmpty;
     return Scaffold(
-      appBar: AppBar(title: const Text('Crear y ajustar dieta'), actions: [
+      appBar: AppBar(title: const Text('Create and adjust diet'), actions: [
         IconButton(
-            tooltip: 'Recargar conversación',
+            tooltip: 'Reload conversation',
             onPressed: _service.busy ? null : _service.load,
             icon: const Icon(Icons.refresh)),
       ]),
@@ -283,7 +283,7 @@ class _DietScreenState extends State<DietScreen> {
                 controller: _scroll,
                 padding: const EdgeInsets.all(16),
                 children: [
-              Text('Semana del ${nutritionDate(_service.week)}',
+              Text('Week of ${nutritionDate(_service.week)}',
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               Card(
@@ -294,36 +294,36 @@ class _DietScreenState extends State<DietScreen> {
                           children: [
                             Text(
                                 _service.preferences.isEmpty
-                                    ? 'Una dieta que encaje contigo'
+                                    ? 'A diet that fits you'
                                     : (_service.preferences['objective'] ??
-                                            'Mis necesidades')
+                                            'My needs')
                                         .toString(),
                                 style: Theme.of(context).textTheme.titleMedium),
                             if (_service.preferences['allergies'] != null)
                               Text(
-                                  'Alergias / intolerancias: ${_service.preferences['allergies']}'),
+                                  'Allergies / intolerances: ${_service.preferences['allergies']}'),
                             if (_service.currentGoal != null)
                               Text(
-                                  'Objetivo actual: ${_macros(_service.currentGoal!)}'),
+                                  'Current target: ${_macros(_service.currentGoal!)}'),
                             if (_service.coaching['automatic'] == true) ...[
                               const SizedBox(height: 12),
-                              Text('Adaptación según tu evolución',
+                              Text('Adapting to your progress',
                                   style:
                                       Theme.of(context).textTheme.titleMedium),
                               Text(_service.coaching['calculation']
                                           ?['source'] ==
                                       'intake_trend'
-                                  ? 'Objetivo basado en tu tendencia de peso e ingesta registrada.'
-                                  : 'Estimación inicial con Apple Health o tu perfil. Para aprender de tu evolución: 21 días completos de ingesta y 10 pesajes repartidos en al menos 19 días.'),
+                                  ? 'Target based on your weight trend and logged intake.'
+                                  : 'Initial estimate from Apple Health or your profile. To learn from your progress it needs 21 full days of intake and 10 weigh-ins spread over at least 19 days.'),
                               if (_service.coaching['calculation']
                                   ?['observed_weekly_rate_kg'] is num)
                                 Text(
-                                    'Ritmo observado: ${(_service.coaching['calculation']['observed_weekly_rate_kg'] as num).toStringAsFixed(2)} kg/semana'),
+                                    'Observed rate: ${(_service.coaching['calculation']['observed_weekly_rate_kg'] as num).toStringAsFixed(2)} kg/week'),
                               if (_service.coaching['calculated_on'] != null)
                                 Text(
-                                    'Última revisión: ${_service.coaching['calculated_on']}'),
+                                    'Last review: ${_service.coaching['calculated_on']}'),
                               const Text(
-                                  'Revisión del objetivo como máximo semanal. El ajuste del menú propone cantidades para días posteriores a hoy, conserva tus restricciones y actualiza la compra al aplicarlo.'),
+                                  'The target is reviewed at most once a week. Menu adjustments propose quantities for days after today, keep your restrictions and update the shopping list when applied.'),
                               OutlinedButton.icon(
                                   onPressed: disabled ||
                                           _service.currentGoal == null ||
@@ -332,42 +332,42 @@ class _DietScreenState extends State<DietScreen> {
                                       : _service.adaptToProgress,
                                   icon: const Icon(Icons.auto_graph),
                                   label:
-                                      const Text('Adaptar menú a mi progreso')),
+                                      const Text('Adapt menu to my progress')),
                               if (_service.proposal?.hasChanges == true)
                                 const Text(
-                                    'Aplica o descarta la propuesta pendiente antes de pedir otro ajuste.'),
+                                    'Apply or discard the pending proposal before asking for another adjustment.'),
                             ],
                             TextButton.icon(
                                 onPressed: _service.busy ? null : _target,
                                 icon: const Icon(Icons.calculate_outlined),
                                 label: const Text(
-                                    'Objetivo de calorías calculado por la app')),
+                                    'Calorie target calculated by the app')),
                             const SizedBox(height: 8),
                             const Text(
-                                'Describe qué necesitas o pide cambios sobre tu menú. El asistente recuerda esta conversación y tus preferencias guardadas.'),
+                                'Describe what you need or ask for changes to your menu. The assistant remembers this conversation and your saved preferences.'),
                             TextButton.icon(
                                 onPressed: _service.busy || !_service.loaded
                                     ? null
                                     : _preferences,
                                 icon: const Icon(Icons.tune),
                                 label: Text(_service.preferences.isEmpty
-                                    ? 'Definir mis necesidades'
-                                    : 'Editar mis necesidades')),
+                                    ? 'Set my needs'
+                                    : 'Edit my needs')),
                           ]))),
               if (_service.messages.isEmpty)
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   ActionChip(
-                      label: const Text('Crear mi dieta semanal'),
+                      label: const Text('Create my weekly diet'),
                       onPressed: disabled
                           ? null
                           : () => _send(
-                              'Crea mi dieta de esta semana usando mis necesidades y objetivos. Si falta algo esencial, pregúntamelo.')),
+                              'Create my diet for this week using my needs and targets. If anything essential is missing, ask me.')),
                   ActionChip(
-                      label: const Text('Ajustar el menú actual'),
+                      label: const Text('Adjust current menu'),
                       onPressed: disabled
                           ? null
                           : () => _send(
-                              'Revisa mi menú actual y dime qué ajustes propones para mis necesidades y objetivos.')),
+                              'Review my current menu and tell me what changes you suggest for my needs and targets.')),
                 ]),
               for (final message in _service.messages)
                 Padding(
@@ -393,8 +393,8 @@ class _DietScreenState extends State<DietScreen> {
                                 children: [
                                   Text(
                                       message['role'] == 'user'
-                                          ? 'Tú'
-                                          : 'Asistente',
+                                          ? 'You'
+                                          : 'Assistant',
                                       style: Theme.of(context)
                                           .textTheme
                                           .labelMedium),
@@ -406,7 +406,7 @@ class _DietScreenState extends State<DietScreen> {
                 const Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
-                        'Preparando la respuesta… Puede tardar hasta dos minutos.')),
+                        'Preparing a reply… This can take up to two minutes.')),
             ])),
         if (_service.error != null)
           Padding(
@@ -426,12 +426,12 @@ class _DietScreenState extends State<DietScreen> {
                       maxLength: 3000,
                       decoration: const InputDecoration(
                           hintText:
-                              'Cambia las cenas por opciones de 15 minutos…',
-                          labelText: 'Tu petición',
+                              'Swap dinners for 15-minute options…',
+                          labelText: 'Your request',
                           counterText: ''))),
               const SizedBox(width: 8),
               IconButton.filled(
-                  tooltip: 'Enviar petición',
+                  tooltip: 'Send request',
                   onPressed: disabled ? null : () => _send(),
                   icon: const Icon(Icons.send))
             ])),

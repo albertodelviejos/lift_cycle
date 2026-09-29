@@ -49,7 +49,7 @@ class ExerciseOrderEditor extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         if (selected.isEmpty)
           Text(
-            'Selecciona ejercicios abajo y luego arrástralos aquí para ordenar.',
+            'Select exercises below, then drag them here to reorder.',
             style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           )
         else
@@ -96,7 +96,7 @@ class ExerciseOrderEditor extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         if (allExercises.isEmpty)
           Text(
-            'Todavía no tienes ejercicios. Crea el primero desde aquí y se agregará a esta sesión.',
+            'You don\'t have any exercises yet. Create your first one here and it will be added to this session.',
             style: context.textStyles.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           )
         else

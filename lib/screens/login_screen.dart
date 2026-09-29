@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       debugPrint('Login failed: $e');
       if (mounted) {
-        setState(() => _error = 'No se pudo iniciar sesión. Revisa tus credenciales.');
+        setState(() => _error = 'Couldn\'t sign in. Check your email and password.');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   _AuthHeader(
                     title: 'Lift Cycle',
-                    subtitle: 'Tu entrenamiento. Tus marcas. Tu siguiente paso.',
+                    subtitle: 'Your training. Your records. Your next step.',
                     icon: Icons.fitness_center,
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text('Acceso', style: context.textStyles.titleLarge?.semiBold),
+                            Text('Welcome back', style: context.textStyles.titleLarge?.semiBold),
                             const SizedBox(height: AppSpacing.md),
                             TextFormField(
                               controller: _emailController,
@@ -88,8 +88,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               validator: (v) {
                                 final value = (v ?? '').trim();
-                                if (value.isEmpty) return 'Introduce tu email';
-                                if (!value.contains('@')) return 'Email inválido';
+                                if (value.isEmpty) return 'Enter your email';
+                                if (!value.contains('@')) return 'Invalid email';
                                 return null;
                               },
                             ),
@@ -99,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               obscureText: _obscure,
                               autofillHints: const [AutofillHints.password],
                               decoration: InputDecoration(
-                                labelText: 'Contraseña',
+                                labelText: 'Password',
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
                                   onPressed: () => setState(() => _obscure = !_obscure),
@@ -107,8 +107,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               validator: (v) {
-                                if ((v ?? '').isEmpty) return 'Introduce tu contraseña';
-                                if ((v ?? '').length < 6) return 'Mínimo 6 caracteres';
+                                if ((v ?? '').isEmpty) return 'Enter your password';
+                                if ((v ?? '').length < 6) return 'At least 6 characters';
                                 return null;
                               },
                             ),
@@ -128,13 +128,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                         height: 18,
                                         child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
                                       )
-                                    : Text('Entrar', style: TextStyle(color: cs.onPrimary)),
+                                    : Text('Sign in', style: TextStyle(color: cs.onPrimary)),
                               ),
                             ),
                             const SizedBox(height: AppSpacing.md),
                             TextButton(
                               onPressed: _isLoading ? null : () => context.push(AppRoutes.register),
-                              child: Text('Crear cuenta', style: TextStyle(color: cs.primary)),
+                              child: Text('Create account', style: TextStyle(color: cs.primary)),
                             ),
                           ],
                         ),
@@ -144,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (kIsWeb) ...[
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      'Consejo: si estás probando en web, revisa también el spam al resetear contraseña.',
+                      'Tip: if you\'re testing on the web, also check your spam folder when resetting your password.',
                       style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                       textAlign: TextAlign.center,
                     ),

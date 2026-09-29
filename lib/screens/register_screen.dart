@@ -44,14 +44,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         context.go(user == null ? AppRoutes.login : AppRoutes.home);
         if (user == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Revisa tu email para confirmar la cuenta antes de iniciar sesión.')),
+            const SnackBar(content: Text('Check your email to confirm your account before signing in.')),
           );
         }
       }
     } catch (e) {
       debugPrint('Register failed: $e');
       if (mounted) {
-        setState(() => _error = 'No se pudo crear la cuenta. Prueba con otro email.');
+        setState(() => _error = 'Couldn\'t create the account. Try a different email.');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -63,7 +63,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Crear cuenta'),
+        title: const Text('Create account'),
         leading: IconButton(
           onPressed: _isLoading ? null : () => context.pop(),
           icon: Icon(Icons.arrow_back, color: cs.onSurface),
@@ -83,9 +83,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('Empieza tu ciclo', style: context.textStyles.headlineSmall?.semiBold),
+                        Text('Start your cycle', style: context.textStyles.headlineSmall?.semiBold),
                         const SizedBox(height: AppSpacing.xs),
-                        Text('Crea tu cuenta y guarda tus entrenos en la nube.', style: context.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant)),
+                        Text('Create an account and save your workouts to the cloud.', style: context.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant)),
                         const SizedBox(height: AppSpacing.lg),
                         TextFormField(
                           controller: _emailController,
@@ -97,8 +97,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           validator: (v) {
                             final value = (v ?? '').trim();
-                            if (value.isEmpty) return 'Introduce tu email';
-                            if (!value.contains('@')) return 'Email inválido';
+                            if (value.isEmpty) return 'Enter your email';
+                            if (!value.contains('@')) return 'Invalid email';
                             return null;
                           },
                         ),
@@ -108,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: _obscure,
                           autofillHints: const [AutofillHints.newPassword],
                           decoration: InputDecoration(
-                            labelText: 'Contraseña',
+                            labelText: 'Password',
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               onPressed: () => setState(() => _obscure = !_obscure),
@@ -116,8 +116,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           validator: (v) {
-                            if ((v ?? '').isEmpty) return 'Introduce una contraseña';
-                            if ((v ?? '').length < 6) return 'Mínimo 6 caracteres';
+                            if ((v ?? '').isEmpty) return 'Enter a password';
+                            if ((v ?? '').length < 6) return 'At least 6 characters';
                             return null;
                           },
                         ),
@@ -127,12 +127,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: _obscure,
                           autofillHints: const [AutofillHints.newPassword],
                           decoration: const InputDecoration(
-                            labelText: 'Repite la contraseña',
+                            labelText: 'Confirm password',
                             prefixIcon: Icon(Icons.lock_reset_outlined),
                           ),
                           validator: (v) {
-                            if ((v ?? '').isEmpty) return 'Repite la contraseña';
-                            if (v != _passwordController.text) return 'Las contraseñas no coinciden';
+                            if ((v ?? '').isEmpty) return 'Confirm password';
+                            if (v != _passwordController.text) return 'Passwords don\'t match';
                             return null;
                           },
                         ),
@@ -152,18 +152,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     height: 18,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary),
                                   )
-                                : Text('Crear cuenta', style: TextStyle(color: cs.onPrimary)),
+                                : Text('Create account', style: TextStyle(color: cs.onPrimary)),
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
                         TextButton(
                           onPressed: _isLoading ? null : () => context.go(AppRoutes.login),
-                          child: Text('Ya tengo cuenta', style: TextStyle(color: cs.primary)),
+                          child: Text('I already have an account', style: TextStyle(color: cs.primary)),
                         ),
                         if (kIsWeb) ...[
                           const SizedBox(height: AppSpacing.sm),
                           Text(
-                            'Nota: si activas confirmación de email en Supabase, tendrás que verificarlo antes de entrar.',
+                            'Note: if email confirmation is enabled in Supabase, you\'ll need to verify your email before signing in.',
                             style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant),
                           ),
                         ],

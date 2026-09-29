@@ -79,47 +79,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(diary.entries, isEmpty);
     await tester.scrollUntilVisible(
-        find.text('Comida · Arroz con pollo').hitTestable(), 200,
+        find.text('Lunch · Arroz con pollo').hitTestable(), 200,
         scrollable: find
             .descendant(
                 of: find.byType(ListView).first,
                 matching: find.byType(Scrollable))
             .first);
-    await tester.tap(find.text('Comida · Arroz con pollo'));
+    await tester.tap(find.text('Lunch · Arroz con pollo'));
     await tester.pumpAndSettle();
-    expect(find.text('Detalle de la comida'), findsOneWidget);
+    expect(find.text('Meal details'), findsOneWidget);
 
     expect(find.text('200 g'), findsOneWidget);
 
     expect(
         find.text('1. Cocer el arroz.\n2. Escurrir y servir.'), findsOneWidget);
-    expect(find.text('Trucos para que quede más rico'), findsOneWidget);
-    expect(find.textContaining('déjalo reposar tapado'), findsOneWidget);
+    expect(find.text('Tips for a tastier result'), findsOneWidget);
+    expect(find.textContaining('let it rest covered'), findsOneWidget);
     expect(diary.entries, isEmpty);
     expect(tester.takeException(), isNull);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-        find.text('Registrar lo comido').hitTestable(), 200,
+        find.text('Log as eaten').hitTestable(), 200,
         scrollable: find
             .descendant(
                 of: find.byType(ListView).first,
                 matching: find.byType(Scrollable))
             .first);
-    await tester.tap(find.text('Registrar lo comido'));
+    await tester.tap(find.text('Log as eaten'));
     await tester.pumpAndSettle();
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Cantidad consumida'), '1');
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+        find.widgetWithText(TextFormField, 'Amount eaten'), '1');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(diary.entries.single.id, 'plan');
     expect(diary.entries.single.nutrients.calories, 200);
-    expect(find.text('Registrado'), findsOneWidget);
+    expect(find.text('Logged'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Compra'));
+    await tester.ensureVisible(find.text('Shopping'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Compra'));
+    await tester.tap(find.text('Shopping'));
     await tester.pumpAndSettle();
     expect(find.text('200 g'), findsOneWidget);
     expect(tester.takeException(), isNull);

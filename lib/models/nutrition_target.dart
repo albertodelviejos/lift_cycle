@@ -36,7 +36,7 @@ NutritionTarget calculateNutritionTarget(
     Nutrients? previous}) {
   final birth = user.birthDate;
   if (birth == null) {
-    throw StateError('Completa tu fecha de nacimiento en Perfil.');
+    throw StateError('Add your date of birth in your profile.');
   }
   final age = today.year -
       birth.year -
@@ -46,14 +46,14 @@ NutritionTarget calculateNutritionTarget(
           : 0);
   if (age < 18 || age > 100) {
     throw StateError(
-        'El cálculo automático está disponible para adultos de 18 a 100 años.');
+        'Automatic calculation is available for adults aged 18 to 100.');
   }
   if (![weightKg, targetKg].every((v) => v.isFinite && v >= 30 && v <= 350) ||
       !weeklyRate.isFinite ||
       weeklyRate < 0 ||
       weeklyRate > 1 ||
       ![1.2, 1.4, 1.6, 1.8].contains(activityFactor)) {
-    throw StateError('Revisa tu peso, objetivo y ritmo de cambio.');
+    throw StateError('Check your weight, target weight and rate of change.');
   }
   final start =
       nutritionDate(DateTime(today.year, today.month, today.day - 14));
@@ -100,7 +100,7 @@ NutritionTarget calculateNutritionTarget(
         height > 250 ||
         !['male', 'female'].contains(user.sex)) {
       throw StateError(
-          'Faltan 7 días recientes de energía en Apple Health. Completa altura y sexo para el cálculo en Perfil, o sincroniza más datos.');
+          'Apple Health is missing 7 recent days of energy data. Add your height and sex in your profile, or sync more data.');
     }
     // Mifflin–St Jeor (1990), PMID 2305711. Activity factor is user selected.
     expenditure = (10 * weightKg +
@@ -112,7 +112,7 @@ NutritionTarget calculateNutritionTarget(
   }
   if (expenditure < 1500 || expenditure > 5000) {
     throw StateError(
-        'El gasto estimado queda fuera del rango del cálculo automático. Revisa tus datos.');
+        'Estimated expenditure is outside the range of the automatic calculation. Check your details.');
   }
   final difference = targetKg - weightKg;
   final rate = difference.abs() < .25

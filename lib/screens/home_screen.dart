@@ -76,9 +76,9 @@ class HomeScreen extends StatelessWidget {
               _TrainingWeek(workoutService: workoutService),
               const SizedBox(height: 16),
               Row(children: [
-                Expanded(child: _StreakCard(icon: Icons.local_fire_department_rounded, label: 'Entreno', days: streaks.workoutStreak)),
+                Expanded(child: _StreakCard(icon: Icons.local_fire_department_rounded, label: 'Workout streak', days: streaks.workoutStreak)),
                 const SizedBox(width: 12),
-                Expanded(child: _StreakCard(icon: Icons.restaurant_rounded, label: 'Comidas', days: streaks.mealStreak)),
+                Expanded(child: _StreakCard(icon: Icons.restaurant_rounded, label: 'Meal streak', days: streaks.mealStreak)),
               ]),
               const SizedBox(height: 16),
               QuickStatsRow(
@@ -140,8 +140,8 @@ class _StreakCard extends StatelessWidget {
         Icon(icon, color: cs.primary),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$days días', style: context.textStyles.titleLarge?.semiBold),
-          Text('Racha de $label', style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant)),
+          Text('$days ${days == 1 ? 'day' : 'days'}', style: context.textStyles.titleLarge?.semiBold),
+          Text(label, style: context.textStyles.bodySmall?.withColor(cs.onSurfaceVariant)),
         ])),
       ]),
     ));
@@ -414,10 +414,10 @@ class TodayCaloriesSummaryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Calorías de hoy', style: context.textStyles.titleMedium?.semiBold),
+                      Text('Today\'s calories', style: context.textStyles.titleMedium?.semiBold),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        hasAny ? 'Total estimado (pasos + entreno)' : 'Añade tus pasos y registra un entreno para ver el total',
+                        hasAny ? 'Estimated total (steps + workout)' : 'Add your steps and log a workout to see the total',
                         style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                       ),
                     ],
@@ -439,19 +439,19 @@ class TodayCaloriesSummaryCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             _CaloriesBreakdownRow(
               icon: Icons.directions_walk,
-              label: 'Pasos',
+              label: 'Steps',
               value: stepsKcal != null ? '${stepsKcal.toStringAsFixed(0)} kcal' : '--',
             ),
             const SizedBox(height: AppSpacing.xs),
             _CaloriesBreakdownRow(
               icon: Icons.fitness_center,
-              label: 'Entreno',
+              label: 'Workout',
               value: workoutKcalTotal != null ? '${workoutKcalTotal.toStringAsFixed(0)} kcal' : '--',
             ),
             if (weightKg == null) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Para estimar kcal necesitas peso (manual o Apple Health).',
+                'To estimate kcal, log your weight (manually or via Apple Health).',
                 style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
@@ -516,7 +516,7 @@ class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
 
     final steps = _parseSteps(_stepsController.text);
     if (_stepsController.text.trim().isNotEmpty && steps == null) {
-      setState(() => _error = 'Pasos inválidos (0–200000)');
+      setState(() => _error = 'Invalid steps (0–200000)');
       return;
     }
 
@@ -529,11 +529,11 @@ class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
       await bodyMetricsService.upsertTodayMetric(userId: user.id, steps: steps);
       if (!mounted) return;
       FocusScope.of(context).unfocus();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pasos guardados')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Steps saved')));
     } catch (e) {
       debugPrint('Failed to save today steps: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron guardar los pasos')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn\'t save steps')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -593,10 +593,10 @@ class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Pasos de hoy', style: context.textStyles.titleMedium?.semiBold),
+                      Text('Today\'s steps', style: context.textStyles.titleMedium?.semiBold),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        todaySteps != null ? 'Guardados: $todaySteps' : 'Añádelos rápido sin ir a Settings',
+                        todaySteps != null ? 'Saved: $todaySteps' : 'Add them here without opening Settings',
                         style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                       ),
                     ],
@@ -604,7 +604,7 @@ class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
                 ),
                 TextButton(
                   onPressed: _saving ? null : _saveSteps,
-                  child: _saving ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Guardar'),
+                  child: _saving ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save'),
                 ),
               ],
             ),
@@ -613,8 +613,8 @@ class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
               controller: _stepsController,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Pasos',
-                hintText: 'Ej. 8000',
+                labelText: 'Steps',
+                hintText: 'e.g. 8000',
                 errorText: _error,
                 prefixIcon: Icon(Icons.edit, color: cs.onSurfaceVariant),
               ),
@@ -632,8 +632,8 @@ class _TodayStepsQuickAddCardState extends State<TodayStepsQuickAddCard> {
                 Expanded(
                   child: Text(
                     kcal != null
-                        ? 'Estimación: ${kcal.toStringAsFixed(0)} kcal (según tu peso/altura)'
-                        : 'Para estimar kcal, guarda también tu peso (puede venir de Apple Health).',
+                        ? 'Estimate: ${kcal.toStringAsFixed(0)} kcal (based on your weight/height)'
+                        : 'To estimate kcal, also save your weight (it can come from Apple Health).',
                     style: context.textStyles.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 ),

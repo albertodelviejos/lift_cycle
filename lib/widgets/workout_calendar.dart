@@ -183,7 +183,7 @@ class _WeekdayHeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final labels = const ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    final labels = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     return Row(
       children: labels
           .map(

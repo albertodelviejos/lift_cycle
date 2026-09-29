@@ -44,7 +44,7 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-            () => _error = e is StateError ? e.message : 'No se pudo buscar.');
+            () => _error = e is StateError ? e.message : 'Search failed.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -79,7 +79,7 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
       if (mounted) {
         setState(() => _error = e is StateError
             ? e.message
-            : 'No se pudo abrir o analizar la foto.');
+            : 'Couldn\'t open or analyze the photo.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -101,31 +101,31 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Buscar o escanear')),
+      appBar: AppBar(title: const Text('Search or scan')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         TextField(
             controller: _query,
             enabled: !_busy,
             decoration: const InputDecoration(
-                labelText: 'Alimento o marca', prefixIcon: Icon(Icons.search)),
+                labelText: 'Food or brand', prefixIcon: Icon(Icons.search)),
             onSubmitted: (_) => _search()),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton(
               onPressed: _busy ? null : () => _search(),
-              child: const Text('Buscar')),
+              child: const Text('Search')),
           OutlinedButton.icon(
               onPressed: _busy ? null : _scan,
               icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Código de barras')),
+              label: const Text('Barcode')),
         ]),
         const SizedBox(height: 20),
         Card(
             child: ListTile(
                 leading: const Icon(Icons.chat_bubble_outline),
-                title: const Text('Contar lo que he comido'),
+                title: const Text('Describe what I ate'),
                 subtitle: const Text(
-                    'Escríbelo como se lo dirías a alguien y la IA lo anota.'),
+                    'Write it the way you\'d tell someone and the AI logs it.'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _busy
                     ? null
@@ -140,37 +140,37 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
                         }
                       })),
         const SizedBox(height: 20),
-        Text('Registrar con una foto',
+        Text('Log with a photo',
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         const Text(
-            'La foto se envía a OpenAI para analizarla. Revisa ingredientes y cantidades: el plato es una estimación, la etiqueta se transcribe. No guardamos la foto en tu diario.'),
+            'The photo is sent to OpenAI for analysis. Check ingredients and amounts: meals are estimated, labels are transcribed. The photo isn\'t saved to your log.'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           PopupMenuButton<ImageSource>(
               enabled: !_busy,
               onSelected: (s) => _photo(false, s),
               itemBuilder: (_) => const [
                     PopupMenuItem(
-                        value: ImageSource.camera, child: Text('Hacer foto')),
+                        value: ImageSource.camera, child: Text('Take photo')),
                     PopupMenuItem(
                         value: ImageSource.gallery,
-                        child: Text('Elegir de la galería'))
+                        child: Text('Choose from gallery'))
                   ],
               child: const Padding(
-                  padding: EdgeInsets.all(12), child: Text('📷 Plato con IA'))),
+                  padding: EdgeInsets.all(12), child: Text('📷 AI meal photo'))),
           PopupMenuButton<ImageSource>(
               enabled: !_busy,
               onSelected: (s) => _photo(true, s),
               itemBuilder: (_) => const [
                     PopupMenuItem(
-                        value: ImageSource.camera, child: Text('Hacer foto')),
+                        value: ImageSource.camera, child: Text('Take photo')),
                     PopupMenuItem(
                         value: ImageSource.gallery,
-                        child: Text('Elegir de la galería'))
+                        child: Text('Choose from gallery'))
                   ],
               child: const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('Etiqueta nutricional'))),
+                  child: Text('Nutrition label'))),
         ]),
         if (_busy)
           const Padding(
@@ -181,17 +181,17 @@ class _NutritionCaptureScreenState extends State<NutritionCaptureScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error)),
         const Divider(),
         const Text(
-            'Datos de Open Food Facts · ODbL. Revisa la etiqueta y confirma si los valores son por 100 g o 100 ml.'),
+            'Data from Open Food Facts · ODbL. Check the label and confirm whether values are per 100 g or 100 ml.'),
         if (_searched && !_busy && _error == null && _results.isEmpty)
           const Padding(
               padding: EdgeInsets.only(top: 16),
               child: Text(
-                  'No encontramos productos con todos los macros. Prueba otra búsqueda, una foto de la etiqueta o el registro manual.')),
+                  'No products found with complete macros. Try another search, a label photo or manual entry.')),
         ..._results.map((food) => Card(
             child: ListTile(
                 title: Text(food.name),
                 subtitle: Text(
-                    '${food.nutrients.calories.toStringAsFixed(0)} kcal / 100 ${food.unit}'),
+                    '${food.nutrients.calories.toStringAsFixed(0)} kcal / 100 ${unitLabel(food.unit)}'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _busy ? null : () => _catalog(food)))),
       ]));
@@ -227,7 +227,7 @@ class _BarcodeScreenState extends State<_BarcodeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Código de barras')),
+      appBar: AppBar(title: const Text('Barcode')),
       body: Column(children: [
         Expanded(
             child: MobileScanner(
@@ -242,7 +242,7 @@ class _BarcodeScreenState extends State<_BarcodeScreen> {
                     child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                            'No se puede usar la cámara. Revisa el permiso o introduce el código abajo.'))))),
+                            'Can\'t use the camera. Check the permission or enter the code below.'))))),
         Padding(
             padding: const EdgeInsets.all(20),
             child: Column(children: [
@@ -250,10 +250,10 @@ class _BarcodeScreenState extends State<_BarcodeScreen> {
                   controller: _code,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                      labelText: 'Introducir código manualmente')),
+                      labelText: 'Enter code manually')),
               TextButton(
                   onPressed: () => _finish(_code.text.trim()),
-                  child: const Text('Buscar código'))
+                  child: const Text('Look up code'))
             ]))
       ]));
 }
@@ -328,7 +328,7 @@ class _NutritionAiReviewState extends State<NutritionAiReview> {
     } catch (_) {
       if (mounted) {
         setState(() => _error =
-            'No se pudo guardar. Puedes reintentar sin duplicar ingredientes.');
+            'Couldn\'t save. You can retry without duplicating ingredients.');
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -339,25 +339,25 @@ class _NutritionAiReviewState extends State<NutritionAiReview> {
   Widget build(BuildContext context) => PopScope(
       canPop: !_saving,
       child: Scaffold(
-          appBar: AppBar(title: const Text('Revisar antes de guardar')),
+          appBar: AppBar(title: const Text('Review before saving')),
           body: ListView(padding: const EdgeInsets.all(20), children: [
             Text(widget.result['note'] as String),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
                 initialValue: _meal,
-                decoration: const InputDecoration(labelText: 'Comida'),
+                decoration: const InputDecoration(labelText: 'Meal'),
                 items: nutritionMeals
-                    .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                    .map((m) => DropdownMenuItem(value: m, child: Text(mealLabel(m))))
                     .toList(),
                 onChanged: _saving ? null : (v) => setState(() => _meal = v!)),
             ..._items.asMap().entries.map((e) => Card(
                 child: ListTile(
                     title: Text(e.value.name),
                     subtitle: Text(
-                        '${e.value.quantity.toStringAsFixed(1)} ${e.value.unit} · ${e.value.nutrients.calories.toStringAsFixed(0)} kcal\nToca para corregir cantidad y nutrientes'),
+                        '${e.value.quantity.toStringAsFixed(1)} ${unitLabel(e.value.unit)} · ${e.value.nutrients.calories.toStringAsFixed(0)} kcal\nTap to fix amount and nutrients'),
                     onTap: _saving ? null : () => _edit(e.key),
                     trailing: IconButton(
-                        tooltip: 'Quitar ingrediente',
+                        tooltip: 'Remove ingredient',
                         onPressed: _saving
                             ? null
                             : () => setState(() => _items.removeAt(e.key)),
@@ -388,7 +388,7 @@ class _NutritionAiReviewState extends State<NutritionAiReview> {
                           }
                         },
                   icon: const Icon(Icons.chat_bubble_outline),
-                  label: const Text('Corregir hablando con la IA')),
+                  label: const Text('Fix it by chatting with the AI')),
             TextButton.icon(
                 onPressed: _saving
                     ? null
@@ -403,13 +403,13 @@ class _NutritionAiReviewState extends State<NutritionAiReview> {
                               setState(() => _items.add(entry));
                             })),
                 icon: const Icon(Icons.add),
-                label: const Text('Añadir ingrediente que falta')),
+                label: const Text('Add a missing ingredient')),
             if (_items.isEmpty)
               const Text(
-                  'No hay alimentos para registrar. Vuelve atrás para probar de nuevo o añade los valores manualmente.'),
+                  'Nothing to log. Go back to try again or add the values manually.'),
             if (_error != null) Text(_error!),
             FilledButton(
                 onPressed: _saving || _items.isEmpty ? null : _save,
-                child: Text(_saving ? 'Guardando…' : 'Confirmar y registrar')),
+                child: Text(_saving ? 'Saving…' : 'Confirm and log')),
           ])));
 }

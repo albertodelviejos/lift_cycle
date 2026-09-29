@@ -147,14 +147,14 @@ class StreakService extends ChangeNotifier {
             DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
                 Duration.millisecondsPerDay *
                 2,
-            '¿Entrenaste hoy?',
-            'Registra tu entrenamiento para mantener tu racha.',
+            'Did you train today?',
+            'Log your workout to keep your streak going.',
             at,
             const NotificationDetails(
                 android: AndroidNotificationDetails(
-                    'activity_reminders', 'Recordatorios',
+                    'activity_reminders', 'Reminders',
                     channelDescription:
-                        'Recordatorios de entrenamiento y comidas')),
+                        'Workout and meal reminders')),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
@@ -167,14 +167,14 @@ class StreakService extends ChangeNotifier {
                     Duration.millisecondsPerDay *
                     2 +
                 1,
-            'Registra tus comidas',
-            'Añade lo que has comido para completar tu seguimiento.',
+            'Log your meals',
+            'Add what you\'ve eaten to keep your log complete.',
             at,
             const NotificationDetails(
                 android: AndroidNotificationDetails(
-                    'activity_reminders', 'Recordatorios',
+                    'activity_reminders', 'Reminders',
                     channelDescription:
-                        'Recordatorios de entrenamiento y comidas')),
+                        'Workout and meal reminders')),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }

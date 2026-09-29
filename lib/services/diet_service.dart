@@ -35,7 +35,7 @@ class DietService extends ChangeNotifier {
   String get _owner {
     final user = SupabaseConfig.auth.currentUser?.id;
     if (user == null || user != _user) {
-      throw StateError('La sesión ha cambiado. Vuelve a entrar.');
+      throw StateError('Your session changed. Please sign in again.');
     }
     return user;
   }
@@ -86,10 +86,10 @@ class DietService extends ChangeNotifier {
           error = e.details['error'] as String;
         } else if (e is PostgrestException) {
           error =
-              'No se pudo guardar: el menú puede haber cambiado. Recarga y pide una nueva propuesta.';
+              'Couldn\'t save: the menu may have changed. Reload and ask for a new proposal.';
         } else {
           error =
-              'No se pudo completar la petición. Reintenta o recarga la conversación.';
+              'Couldn\'t complete the request. Try again or reload the conversation.';
         }
       }
     } finally {
@@ -120,7 +120,7 @@ class DietService extends ChangeNotifier {
         proposal = null;
         currentGoal = null;
         loaded = false;
-        error = 'La sesión ha cambiado. Vuelve a entrar.';
+        error = 'Your session changed. Please sign in again.';
         _changed();
       }
     });
@@ -139,7 +139,7 @@ class DietService extends ChangeNotifier {
   Future<void> send(String text) => _send(text, false);
 
   Future<void> adaptToProgress() => _send(
-      'Adapta el menú de los próximos días a mi objetivo actual calculado por la app y a mi progresión. Conserva mis preferencias y recetas cuando sea posible; ajusta cantidades y explica el motivo.',
+      'Adapt the menu for the coming days to my current app-calculated target and my progress. Keep my preferences and recipes where possible; adjust quantities and explain why.',
       true);
 
   Future<void> _send(String text, bool adaptation) async {

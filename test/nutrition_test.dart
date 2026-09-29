@@ -65,15 +65,15 @@ void main() {
     final service = _Recorder()..fail = true;
     await openEditor(tester, service);
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Cantidad consumida'), '250,5');
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+        find.widgetWithText(TextFormField, 'Amount eaten'), '250,5');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(service.saved.single.quantity, 250.5);
     expect(service.saved.single.nutrients.calories, closeTo(325.65, .000001));
-    expect(find.textContaining('Puedes reintentar'), findsOneWidget);
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    expect(find.textContaining('You can retry'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(service.saved.length, 2);
     expect(service.saved[1].id, service.saved[0].id);
@@ -94,20 +94,20 @@ void main() {
             nutrients:
                 Nutrients(calories: 400, protein: 20, carbs: 50, fat: 10)));
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Cantidad consumida'), '2');
+        find.widgetWithText(TextFormField, 'Amount eaten'), '2');
     await tester
-        .ensureVisible(find.widgetWithText(TextFormField, 'Calorías (kcal)'));
+        .ensureVisible(find.widgetWithText(TextFormField, 'Calories (kcal)'));
     expect(
         tester
             .widget<TextFormField>(
-                find.widgetWithText(TextFormField, 'Calorías (kcal)'))
+                find.widgetWithText(TextFormField, 'Calories (kcal)'))
             .controller!
             .text,
         '800.0');
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Calorías (kcal)'), '850');
-    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+        find.widgetWithText(TextFormField, 'Calories (kcal)'), '850');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(service.saved.single.id, 'existing');
     expect(service.saved.single.nutrients.calories, 850);

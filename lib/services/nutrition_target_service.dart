@@ -33,7 +33,7 @@ class NutritionTargetService {
       });
     if (weights.isEmpty) {
       throw StateError(
-          'Registra un peso reciente en Progreso o sincroniza Apple Health.');
+          'Log a recent weight in Progress or sync Apple Health.');
     }
     final rows = energy ??
         await SupabaseConfig.client
@@ -91,7 +91,7 @@ class NutritionTargetService {
       final config = await settings(user.id);
       if (config?['calculation']?['source'] == 'intake_trend') {
         throw StateError(
-            'Se conserva tu objetivo: faltan registros completos o pesajes estables para revisar la tendencia.');
+            'Your target was kept: there aren\'t enough complete logs or stable weigh-ins to review the trend.');
       }
       return initial();
     }
@@ -129,12 +129,12 @@ class NutritionTargetService {
   static Future<void> sync(User user, BodyMetricsService metrics) async {
     if (!await metrics.requestHealthPermissions()) {
       throw StateError(
-          'Apple Health no está disponible. Puedes calcular el objetivo con tu perfil.');
+          'Apple Health isn\'t available. You can calculate your target from your profile.');
     }
     await metrics.syncFromHealth(user.id, userUsesKg: user.useKg);
     final energy = await metrics.readNutritionEnergy();
     if (SupabaseConfig.auth.currentUser?.id != user.id) {
-      throw StateError('La sesión ha cambiado.');
+      throw StateError('You signed in with a different account. Please try again.');
     }
     if (energy.isNotEmpty) {
       await SupabaseConfig.client.from('nutrition_health_energy').upsert(
@@ -149,7 +149,7 @@ class NutritionTargetService {
       required double activity,
       bool configure = true}) async {
     if (SupabaseConfig.auth.currentUser?.id != user.id) {
-      throw StateError('La sesión ha cambiado.');
+      throw StateError('You signed in with a different account. Please try again.');
     }
     await SupabaseConfig.client.rpc('save_nutrition_target', params: {
       'p_date': nutritionDate(DateTime.now()),

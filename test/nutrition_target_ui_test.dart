@@ -35,17 +35,17 @@ void main() {
         child: MaterialApp(
             theme: lightTheme, home: const NutritionTargetScreen())));
     await tester.pumpAndSettle();
-    expect(find.text('La app calcula tus calorías'), findsOneWidget);
-    expect(find.text('Objetivo diario de kcal'), findsNothing);
-    final submit = find.text('Calcular y usar mi objetivo');
+    expect(find.text('The app calculates your calories'), findsOneWidget);
+    expect(find.text('Daily kcal target'), findsNothing);
+    final submit = find.text('Calculate and use my target');
     await tester.scrollUntilVisible(submit, 250,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(submit);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-        find.text('Introduce un peso entre 30 y 350 kg'), -250,
+        find.text('Enter a weight between 30 and 350 kg'), -250,
         scrollable: find.byType(Scrollable).first);
-    expect(find.text('Introduce un peso entre 30 y 350 kg'), findsOneWidget);
+    expect(find.text('Enter a weight between 30 and 350 kg'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

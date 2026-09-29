@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lift_cycle/models/nutrition.dart';
 import 'package:lift_cycle/screens/nutrition_capture_screen.dart';
 import 'package:lift_cycle/services/nutrition_capture_service.dart';
 
@@ -27,9 +28,9 @@ class _MealChatScreenState extends State<MealChatScreen> {
   String? _error;
 
   static const _examples = [
-    'He desayunado un café con leche y una tostada con aceite',
-    'He comido lentejas con chorizo y una manzana',
-    'De merienda un yogur griego y un puñado de nueces',
+    'For breakfast I had a latte and toast with olive oil',
+    'For lunch I had lentil stew with chorizo and an apple',
+    'As a snack, a Greek yogurt and a handful of walnuts',
   ];
 
   @override
@@ -39,10 +40,10 @@ class _MealChatScreenState extends State<MealChatScreen> {
     if (initial != null) {
       final items = (initial['items'] as List).map((raw) {
         final item = raw as Map;
-        return '${item['name']} (${item['quantity']} ${item['unit']})';
+        return '${item['name']} (${item['quantity']} ${unitLabel(item['unit'] as String)})';
       }).join(', ');
       final note = (initial['note'] as String? ?? '').trim();
-      final text = 'De la foto he estimado: $items. $note';
+      final text = 'From the photo I estimated: $items. $note';
       _messages.add({
         'role': 'assistant',
         'text': text.length > 1900 ? text.substring(0, 1900) : text
@@ -63,7 +64,7 @@ class _MealChatScreenState extends State<MealChatScreen> {
     if (_busy || text.isEmpty) return;
     if (_messages.length >= 19) {
       setState(() => _error =
-          'La conversación es demasiado larga. Revisa lo anotado o empieza de nuevo.');
+          'This conversation is too long. Review what\'s logged or start over.');
       return;
     }
     setState(() {
@@ -88,7 +89,7 @@ class _MealChatScreenState extends State<MealChatScreen> {
         _message.text = text;
         _error = e is StateError
             ? e.message
-            : 'No se pudo interpretar el mensaje. Reintenta.';
+            : 'Couldn\'t understand the message. Try again.';
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -149,30 +150,30 @@ class _MealChatScreenState extends State<MealChatScreen> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Lo que voy a anotar · ${kcal.toStringAsFixed(0)} kcal',
+                  Text('What I\'ll log · ${kcal.toStringAsFixed(0)} kcal',
                       style: Theme.of(context).textTheme.titleSmall),
                   const SizedBox(height: 6),
                   for (final raw in _items)
                     Text(
-                        '• ${raw['name']} — ${(raw['quantity'] as num).toStringAsFixed((raw['quantity'] as num) % 1 == 0 ? 0 : 1)} ${raw['unit']} · ${(raw['calories'] as num).toStringAsFixed(0)} kcal'),
+                        '• ${raw['name']} — ${(raw['quantity'] as num).toStringAsFixed((raw['quantity'] as num) % 1 == 0 ? 0 : 1)} ${unitLabel(raw['unit'] as String)} · ${(raw['calories'] as num).toStringAsFixed(0)} kcal'),
                   const SizedBox(height: 10),
                   FilledButton.icon(
                       onPressed: _busy ? null : _review,
                       icon: const Icon(Icons.check),
-                      label: const Text('Revisar y registrar')),
+                      label: const Text('Review and log')),
                   const SizedBox(height: 4),
                   const Text(
-                      '¿Algo no cuadra? Escríbelo abajo: «eran 200 g», «quita el pan», «añade un café».',
+                      'Something off? Say so below: “it was 200 g”, “remove the bread”, “add a coffee”.',
                       textAlign: TextAlign.center),
                 ])));
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Contar lo que he comido'), actions: [
+      appBar: AppBar(title: const Text('Describe what I ate'), actions: [
         if (_messages.isNotEmpty)
           IconButton(
-              tooltip: 'Empezar de nuevo',
+              tooltip: 'Start over',
               onPressed: _busy ? null : _restart,
               icon: const Icon(Icons.refresh))
       ]),
@@ -184,11 +185,11 @@ class _MealChatScreenState extends State<MealChatScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
               if (_messages.isEmpty) ...[
-                Text('Dime qué has comido y lo anoto por ti.',
+                Text('Tell me what you ate and I\'ll log it for you.',
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
                 const Text(
-                    'Cuanto más detalle (cantidades, cómo estaba cocinado), mejor la estimación. También puedes dictarlo con el micrófono del teclado. Tu mensaje se envía a OpenAI para interpretarlo y siempre revisas antes de guardar.'),
+                    'The more detail (amounts, how it was cooked), the better the estimate. You can also dictate with the keyboard mic. Your message is sent to OpenAI to interpret it, and you always review before saving.'),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final example in _examples)
@@ -207,7 +208,7 @@ class _MealChatScreenState extends State<MealChatScreen> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2)),
                       SizedBox(width: 12),
-                      Text('Calculando…'),
+                      Text('Calculating…'),
                     ])),
               if (!_busy && _items.isNotEmpty) _summary(),
             ])),
@@ -231,12 +232,12 @@ class _MealChatScreenState extends State<MealChatScreen> {
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(
                           hintText: _messages.isEmpty
-                              ? 'He comido…'
-                              : 'Corrige o añade algo…',
+                              ? 'I ate…'
+                              : 'Correct or add something…',
                           counterText: ''))),
               const SizedBox(width: 8),
               IconButton.filled(
-                  tooltip: 'Enviar',
+                  tooltip: 'Send',
                   onPressed: _busy ? null : () => _send(),
                   icon: const Icon(Icons.send))
             ])),

@@ -77,30 +77,30 @@ void main() {
     // A failed send gives the text back instead of losing it.
     capture.fail = true;
     await tester.enterText(find.byType(TextField), 'He cenado arroz');
-    await tester.tap(find.byTooltip('Enviar'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
     expect(find.text('Servicio caído'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'He cenado arroz'), findsOneWidget);
 
     capture.fail = false;
-    await tester.tap(find.byTooltip('Enviar'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
     expect(find.textContaining('130 kcal'), findsWidgets);
 
     await tester.enterText(find.byType(TextField), 'eran 200 g');
-    await tester.tap(find.byTooltip('Enviar'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
     expect(
         capture.sent.last.map((m) => m['role']), ['user', 'assistant', 'user']);
     expect(capture.sent.last.first['text'], 'He cenado arroz');
     expect(find.textContaining('260 kcal'), findsWidgets);
 
-    await tester.ensureVisible(find.text('Revisar y registrar'));
-    await tester.tap(find.text('Revisar y registrar'));
+    await tester.ensureVisible(find.text('Review and log'));
+    await tester.tap(find.text('Review and log'));
     await tester.pumpAndSettle();
-    expect(find.text('Cena'), findsOneWidget, reason: 'meal preselected');
-    await tester.ensureVisible(find.text('Confirmar y registrar'));
-    await tester.tap(find.text('Confirmar y registrar'));
+    expect(find.text('Dinner'), findsOneWidget, reason: 'meal preselected');
+    await tester.ensureVisible(find.text('Confirm and log'));
+    await tester.tap(find.text('Confirm and log'));
     await tester.pumpAndSettle();
 
     expect(nutrition.saved, hasLength(1));
@@ -138,10 +138,10 @@ void main() {
         ),
       ),
     ));
-    expect(find.textContaining('De la foto he estimado'), findsOneWidget);
-    expect(find.text('Revisar y registrar'), findsOneWidget);
+    expect(find.textContaining('From the photo I estimated'), findsOneWidget);
+    expect(find.text('Review and log'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'eran 200 g');
-    await tester.tap(find.byTooltip('Enviar'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
     expect(capture.sent.single.map((m) => m['role']), ['assistant', 'user']);
   });

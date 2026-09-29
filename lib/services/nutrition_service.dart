@@ -89,7 +89,7 @@ class NutritionService extends ChangeNotifier {
     } catch (_) {
       if (generation == _generation) {
         error =
-            'No se pudo cargar la alimentación. Comprueba la conexión e inténtalo de nuevo.';
+            'Couldn\'t load your nutrition data. Check your connection and try again.';
       }
     } finally {
       if (generation == _generation) {

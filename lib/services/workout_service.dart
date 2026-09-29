@@ -275,7 +275,7 @@ class WorkoutService extends ChangeNotifier {
           // The server rejected it (for example, the session was deleted).
           // Keep it so nothing is lost silently, and tell the user.
           _syncError =
-              'Un entreno guardado en el móvil no se pudo subir. Revisa la sesión o los ejercicios.';
+              'A workout saved on this phone couldn\'t be uploaded. Check the session or its exercises.';
           debugPrint('Pending workout rejected: $e');
         }
       }

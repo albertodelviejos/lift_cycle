@@ -12,34 +12,34 @@ class PlannedMealDetailScreen extends StatelessWidget {
   List<String> get _tips {
     final names = plan.ingredients.map((i) => i.name.toLowerCase()).join(' ');
     final tips = <String>[];
-    if (RegExp(r'\barroz\b').hasMatch(names)) {
+    if (RegExp(r'\b(arroz|rice)\b').hasMatch(names)) {
       tips.add(
-          'Después de cocer el arroz, déjalo reposar tapado unos minutos y suéltalo con un tenedor para mejorar la textura.');
+          'After cooking the rice, let it rest covered for a few minutes and fluff it with a fork for a better texture.');
     }
-    if (RegExp(r'\b(pasta|espaguetis|macarrones|tallarines)\b')
+    if (RegExp(r'\b(pasta|espaguetis|macarrones|tallarines|spaghetti|macaroni|noodles)\b')
         .hasMatch(names)) {
       tips.add(
-          'Si la pasta lleva salsa, reserva un poco de su agua de cocción y úsala para ligar la salsa antes de servir.');
+          'If the pasta has a sauce, save a little of the cooking water and use it to bind the sauce before serving.');
     }
-    if (RegExp(r'\b(pollo|pavo|ternera|cerdo|salmón|merluza|tofu)\b')
+    if (RegExp(r'\b(pollo|pavo|ternera|cerdo|salmón|merluza|tofu|chicken|turkey|beef|pork|salmon|hake)\b')
         .hasMatch(names)) {
       tips.add(
-          'Si lo cocinas a la plancha, seca la superficie y deja espacio entre las piezas: así se doran mejor en lugar de cocerse en su propio vapor.');
+          'If you\'re pan-searing, pat the surface dry and leave space between pieces so they brown instead of steaming.');
     }
-    if (RegExp(r'\b(patata|patatas)\b').hasMatch(names)) {
+    if (RegExp(r'\b(patata|patatas|potato|potatoes)\b').hasMatch(names)) {
       tips.add(
-          'Si haces las patatas al horno, córtalas de tamaño parecido y colócalas en una sola capa para que se cocinen de forma uniforme.');
+          'If you\'re roasting the potatoes, cut them to a similar size and spread them in a single layer so they cook evenly.');
     }
-    if (RegExp(r'\bpan\b').hasMatch(names)) {
+    if (RegExp(r'\b(pan|bread|toast)\b(?!-)').hasMatch(names)) {
       tips.add(
-          'Si prefieres el pan crujiente, tuéstalo justo antes de montar el plato y añade los ingredientes húmedos al final.');
+          'For crispy bread, toast it just before plating and add the moist ingredients last.');
     }
     if (tips.isEmpty) {
       tips.add(
-          'Prepara todos los ingredientes antes de empezar y procura que los trozos tengan un tamaño parecido para conseguir una textura uniforme.');
+          'Prep all the ingredients before you start and cut pieces to a similar size for an even texture.');
     }
     tips.add(
-        'Monta el plato justo antes de comer para conservar las distintas texturas. Usa las cantidades de la lista; estos consejos no añaden ingredientes.');
+        'Plate just before eating to keep the different textures. Use the listed quantities; these tips don\'t add ingredients.');
     return tips.take(4).toList();
   }
 
@@ -49,7 +49,7 @@ class PlannedMealDetailScreen extends StatelessWidget {
     final heading = Theme.of(context).textTheme.titleLarge;
     final preparation = plan.instructions.trim();
     return Scaffold(
-      appBar: AppBar(title: const Text('Detalle de la comida')),
+      appBar: AppBar(title: const Text('Meal details')),
       body: SafeArea(
           child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
@@ -59,8 +59,8 @@ class PlannedMealDetailScreen extends StatelessWidget {
                     Text(plan.name,
                         style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 8),
-                    Text('${plan.date} · ${plan.meal}'),
-                    Text('${_number(plan.servings)} raciones planificadas'),
+                    Text('${plan.date} · ${mealLabel(plan.meal)}'),
+                    Text('${_number(plan.servings)} servings planned'),
                     const SizedBox(height: 16),
                     Card(
                         child: Padding(
@@ -71,36 +71,36 @@ class PlannedMealDetailScreen extends StatelessWidget {
                                   Text('${_number(total.calories)} kcal',
                                       style: heading),
                                   Text(
-                                      'Proteína ${_number(total.protein)} g · Carbohidratos ${_number(total.carbs)} g · Grasa ${_number(total.fat)} g'),
+                                      'Protein ${_number(total.protein)} g · Carbs ${_number(total.carbs)} g · Fat ${_number(total.fat)} g'),
                                   const Text(
-                                      'Totales estimados para las cantidades de esta comida.'),
+                                      'Estimated totals for the quantities in this meal.'),
                                 ]))),
                     const SizedBox(height: 24),
-                    Text('Ingredientes', style: heading),
+                    Text('Ingredients', style: heading),
                     const Text(
-                        'Cantidades totales para las raciones planificadas.'),
+                        'Total quantities for the planned servings.'),
                     for (final ingredient in plan.ingredients)
                       ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(ingredient.name),
                           subtitle: Text(
-                              '${_number(ingredient.quantity)} ${ingredient.unit}')),
+                              '${_number(ingredient.quantity)} ${unitLabel(ingredient.unit)}')),
                     const SizedBox(height: 24),
-                    Text('Cómo cocinarla', style: heading),
+                    Text('How to cook it', style: heading),
                     const SizedBox(height: 8),
                     SelectableText(preparation.isEmpty
-                        ? 'Esta comida no tiene una preparación guardada. Puedes añadirla a la receta en la pestaña Recetas y volver a planificarla.'
+                        ? 'This meal has no saved preparation. You can add it to the recipe in the Recipes tab and plan the meal again.'
                         : preparation),
                     if (preparation.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       const Text(
-                          'Usa las cantidades de la lista de ingredientes de esta comida.'),
+                          'Use the quantities from this meal\'s ingredient list.'),
                     ],
                     const SizedBox(height: 24),
-                    Text('Trucos para que quede más rico', style: heading),
+                    Text('Tips for a tastier result', style: heading),
                     const SizedBox(height: 8),
                     const Text(
-                        'Consejos de técnica según los ingredientes; aplícalos cuando encajen con la preparación.'),
+                        'Technique tips based on the ingredients; use them when they suit the preparation.'),
                     for (final tip in _tips)
                       Padding(
                           padding: const EdgeInsets.only(top: 12),

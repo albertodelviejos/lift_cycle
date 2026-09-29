@@ -56,7 +56,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se pudo guardar. Reintenta.')));
+            const SnackBar(content: Text('Couldn\'t save. Try again.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -76,7 +76,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
   Future<void> _plan([PlannedMeal? existing]) async {
     if (_service.recipes.isEmpty && existing == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Crea una receta para añadirla al menú.')));
+          content: Text('Create a recipe to add it to the menu.')));
       return;
     }
     final id = existing?.id ?? const Uuid().v4();
@@ -104,7 +104,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
             builder: (context, update) => PopScope(
                 canPop: !saving,
                 child: AlertDialog(
-                    title: const Text('Planificar comida'),
+                    title: const Text('Plan meal'),
                     content: SingleChildScrollView(
                         child: Form(
                             key: key,
@@ -131,7 +131,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                       isExpanded: true,
                                       items: nutritionMeals
                                           .map((m) => DropdownMenuItem(
-                                              value: m, child: Text(m)))
+                                              value: m, child: Text(mealLabel(m))))
                                           .toList(),
                                       onChanged: saving
                                           ? null
@@ -160,7 +160,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                       controller: quantity,
                                       enabled: !saving,
                                       decoration: const InputDecoration(
-                                          labelText: 'Raciones totales'),
+                                          labelText: 'Total servings'),
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
                                               decimal: true),
@@ -170,7 +170,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                                   (nutritionNumber(v ?? '') ??
                                                           0) >
                                                       10000
-                                              ? 'Indica raciones válidas'
+                                              ? 'Enter valid servings'
                                               : null),
                                   if (error != null) Text(error!),
                                 ]))),
@@ -178,7 +178,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                       TextButton(
                           onPressed:
                               saving ? null : () => Navigator.pop(context),
-                          child: const Text('Cancelar')),
+                          child: const Text('Cancel')),
                       FilledButton(
                           onPressed: saving
                               ? null
@@ -208,12 +208,12 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                       update(() {
                                         saving = false;
                                         error =
-                                            'No se pudo guardar. Reintenta.';
+                                            'Couldn\'t save. Try again.';
                                       });
                                     }
                                   }
                                 },
-                          child: Text(saving ? 'Guardando…' : 'Añadir'))
+                          child: Text(saving ? 'Saving…' : 'Add'))
                     ]))));
     quantity.dispose();
   }
@@ -257,23 +257,23 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
     final value = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-                title: const Text('Añadir a la compra'),
+                title: const Text('Add to shopping list'),
                 content: TextField(
                     controller: controller,
                     maxLength: 200,
                     decoration: const InputDecoration(
-                        labelText: 'Artículo y cantidad')),
+                        labelText: 'Item and quantity')),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancelar')),
+                      child: const Text('Cancel')),
                   FilledButton(
                       onPressed: () {
                         if (controller.text.trim().isNotEmpty) {
                           Navigator.pop(context, controller.text.trim());
                         }
                       },
-                      child: const Text('Añadir'))
+                      child: const Text('Add'))
                 ]));
     controller.dispose();
     if (value != null && mounted) {
@@ -286,16 +286,16 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
     final yes = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-                title: Text('¿Eliminar $name?'),
+                title: Text('Delete $name?'),
                 content: const Text(
-                    'El diario y los registros anteriores se conservan.'),
+                    'Your diary and past entries are kept.'),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancelar')),
+                      child: const Text('Cancel')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Eliminar'))
+                      child: const Text('Delete'))
                 ]));
     if (yes == true && mounted) await _run(action);
   }
@@ -308,10 +308,10 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
         length: 3,
         child: Scaffold(
           appBar: AppBar(
-              title: const Text('Organizar comidas'),
+              title: const Text('Meal planner'),
               actions: [
                 IconButton(
-                    tooltip: 'Crear y ajustar dieta',
+                    tooltip: 'Create and adjust diet',
                     icon: const Icon(Icons.auto_awesome),
                     onPressed: disabled
                         ? null
@@ -325,14 +325,14 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                           })
               ],
               bottom: const TabBar(isScrollable: true, tabs: [
-                Tab(text: 'Menú semanal'),
-                Tab(text: 'Recetas'),
-                Tab(text: 'Compra')
+                Tab(text: 'Weekly menu'),
+                Tab(text: 'Recipes'),
+                Tab(text: 'Shopping')
               ])),
           body: Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(
-                  tooltip: 'Semana anterior',
+                  tooltip: 'Previous week',
                   onPressed: _busy
                       ? null
                       : () {
@@ -340,9 +340,9 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                           _load();
                         },
                   icon: const Icon(Icons.chevron_left)),
-              Flexible(child: Text('Semana del ${nutritionDate(start)}')),
+              Flexible(child: Text('Week of ${nutritionDate(start)}')),
               IconButton(
-                  tooltip: 'Semana siguiente',
+                  tooltip: 'Next week',
                   onPressed: _busy
                       ? null
                       : () {
@@ -358,7 +358,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                   child: Column(children: [
                     Text(_service.error!),
                     TextButton(
-                        onPressed: _load, child: const Text('Reintentar'))
+                        onPressed: _load, child: const Text('Retry'))
                   ])),
             Expanded(
                 child: TabBarView(children: [
@@ -366,15 +366,15 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                 FilledButton.icon(
                     onPressed: disabled ? null : _plan,
                     icon: const Icon(Icons.add),
-                    label: const Text('Planificar comida')),
+                    label: const Text('Plan meal')),
                 TextButton.icon(
                     onPressed:
                         disabled || _service.plans.isEmpty ? null : _copyWeek,
                     icon: const Icon(Icons.copy),
-                    label: const Text('Copiar menú a otra semana')),
+                    label: const Text('Copy menu to another week')),
                 const SizedBox(height: 12),
                 const Text(
-                    'Las comidas planificadas no cuentan como consumidas. Confirma tu ración cuando comas.'),
+                    'Planned meals don\'t count as eaten. Confirm your serving when you eat.'),
                 for (var offset = 0; offset < 7; offset++) ...[
                   Padding(
                       padding: const EdgeInsets.only(top: 20),
@@ -401,14 +401,14 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text('${plan.meal} · ${plan.name}',
+                                        Text('${mealLabel(plan.meal)} · ${plan.name}',
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .titleMedium),
                                         const Text(
-                                            'Ver ingredientes y preparación'),
+                                            'View ingredients and preparation'),
                                         Text(
-                                            '${_fmt(plan.servings)} raciones · ${_fmt(plan.total.calories)} kcal previstas'),
+                                            '${_fmt(plan.servings)} servings · ${_fmt(plan.total.calories)} kcal planned'),
                                         Wrap(spacing: 8, children: [
                                           TextButton.icon(
                                               onPressed: disabled ||
@@ -422,17 +422,17 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                                   : Icons.restaurant),
                                               label: Text(_service.consumed
                                                       .contains(plan.id)
-                                                  ? 'Registrado'
-                                                  : 'Registrar lo comido')),
+                                                  ? 'Logged'
+                                                  : 'Log as eaten')),
                                           IconButton(
-                                              tooltip: 'Editar planificación',
+                                              tooltip: 'Edit planned meal',
                                               onPressed: disabled
                                                   ? null
                                                   : () => _plan(plan),
                                               icon: const Icon(
                                                   Icons.edit_outlined)),
                                           IconButton(
-                                              tooltip: 'Eliminar del menú',
+                                              tooltip: 'Remove from menu',
                                               onPressed: disabled
                                                   ? null
                                                   : () => _delete(
@@ -449,17 +449,17 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                 FilledButton.icon(
                     onPressed: disabled ? null : () => _recipe(),
                     icon: const Icon(Icons.add),
-                    label: const Text('Crear receta')),
+                    label: const Text('Create recipe')),
                 if (_service.recipes.isEmpty)
                   const Padding(
                       padding: EdgeInsets.only(top: 20),
                       child: Text(
-                          'Crea primero tus alimentos con sus nutrientes y combínalos aquí en recetas.')),
+                          'First create your foods with their nutrients, then combine them into recipes here.')),
                 ..._service.recipes.map((r) => Card(
                     child: ListTile(
                         title: Text(r.name),
                         subtitle: Text(
-                            '${_fmt(r.servings)} raciones · ${_fmt(r.total.calories / r.servings)} kcal/ración'),
+                            '${_fmt(r.servings)} servings · ${_fmt(r.total.calories / r.servings)} kcal/serving'),
                         onTap: disabled ? null : () => _recipe(r),
                         trailing: PopupMenuButton<String>(
                             enabled: !disabled,
@@ -485,25 +485,25 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                             itemBuilder: (_) => [
                                   const PopupMenuItem(
                                       value: 'log',
-                                      child: Text('Registrar por raciones')),
+                                      child: Text('Log by servings')),
                                   if (r.cookedWeight != null)
                                     const PopupMenuItem(
                                         value: 'grams',
-                                        child: Text('Registrar por gramos')),
+                                        child: Text('Log by grams')),
                                   const PopupMenuItem(
                                       value: 'delete',
-                                      child: Text('Eliminar receta'))
+                                      child: Text('Delete recipe'))
                                 ])))),
               ]),
               ListView(padding: const EdgeInsets.all(20), children: [
                 const Text(
-                    'Ingredientes para las raciones planificadas esta semana. Marca lo comprado o lo que ya tienes.'),
+                    'Ingredients for this week\'s planned servings. Check off what you\'ve bought or already have.'),
                 const SizedBox(height: 12),
                 ...shoppingIngredients(_service.plans).map((item) =>
                     CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(item.name),
-                        subtitle: Text('${_fmt(item.quantity)} ${item.unit}'),
+                        subtitle: Text('${_fmt(item.quantity)} ${unitLabel(item.unit)}'),
                         value: _service.checked.contains(shoppingKey(item)),
                         onChanged: disabled
                             ? null
@@ -514,7 +514,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                     title: Text(item['manual_name'] as String),
                     value: item['checked'] as bool,
                     secondary: IconButton(
-                        tooltip: 'Eliminar artículo',
+                        tooltip: 'Delete item',
                         onPressed: disabled
                             ? null
                             : () => _run(() => _service
@@ -528,7 +528,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                 TextButton.icon(
                     onPressed: disabled ? null : _manual,
                     icon: const Icon(Icons.add),
-                    label: const Text('Añadir artículo')),
+                    label: const Text('Add item')),
               ]),
             ])),
           ]),
@@ -576,7 +576,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
   Future<void> _add() async {
     if (widget.foods.isEmpty) {
       setState(() => _error =
-          'Crea tus alimentos en Alimentación → Mis alimentos antes de añadir ingredientes.');
+          'Create your foods in Nutrition → My foods before adding ingredients.');
       return;
     }
     var food = widget.foods.first;
@@ -586,7 +586,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
         context: context,
         builder: (context) => StatefulBuilder(
             builder: (context, update) => AlertDialog(
-                    title: const Text('Ingrediente'),
+                    title: const Text('Ingredient'),
                     content: Form(
                         key: form,
                         child:
@@ -609,7 +609,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
                           TextFormField(
                               controller: quantity,
                               decoration: InputDecoration(
-                                  labelText: 'Cantidad (${food.unit})'),
+                                  labelText: 'Quantity (${unitLabel(food.unit)})'),
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                       decimal: true),
@@ -617,13 +617,13 @@ class _RecipeEditorState extends State<RecipeEditor> {
                                   (nutritionNumber(v ?? '') ?? 0) <= 0 ||
                                           (nutritionNumber(v ?? '') ?? 0) >
                                               1000000
-                                      ? 'Cantidad inválida'
+                                      ? 'Invalid quantity'
                                       : null),
                         ])),
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancelar')),
+                          child: const Text('Cancel')),
                       FilledButton(
                           onPressed: () {
                             if (!form.currentState!.validate()) return;
@@ -636,7 +636,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
                                     quantity: q,
                                     nutrients: food.forQuantity(q)));
                           },
-                          child: const Text('Añadir'))
+                          child: const Text('Add'))
                     ])));
     quantity.dispose();
     if (result != null && mounted) {
@@ -650,7 +650,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     if (_ingredients.isEmpty || _ingredients.length > 100) {
-      setState(() => _error = 'Añade entre 1 y 100 ingredientes.');
+      setState(() => _error = 'Add between 1 and 100 ingredients.');
       return;
     }
     setState(() {
@@ -671,7 +671,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
     } catch (_) {
       if (mounted) {
         setState(() =>
-            _error = 'No se pudo guardar. Comprueba los datos y reintenta.');
+            _error = 'Couldn\'t save. Check the details and try again.');
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -682,7 +682,7 @@ class _RecipeEditorState extends State<RecipeEditor> {
   Widget build(BuildContext context) => PopScope(
       canPop: !_saving,
       child: Scaffold(
-          appBar: AppBar(title: const Text('Receta')),
+          appBar: AppBar(title: const Text('Recipe')),
           body: Form(
               key: _form,
               child: ListView(padding: const EdgeInsets.all(20), children: [
@@ -690,41 +690,41 @@ class _RecipeEditorState extends State<RecipeEditor> {
                     controller: _name,
                     enabled: !_saving,
                     maxLength: 200,
-                    decoration: const InputDecoration(labelText: 'Nombre'),
+                    decoration: const InputDecoration(labelText: 'Name'),
                     validator: (v) =>
-                        v!.trim().isEmpty ? 'Introduce un nombre' : null),
+                        v!.trim().isEmpty ? 'Enter a name' : null),
                 TextFormField(
                     controller: _servings,
                     enabled: !_saving,
                     decoration: const InputDecoration(
-                        labelText: 'Raciones de la receta completa'),
+                        labelText: 'Servings in the full recipe'),
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     validator: (v) => (nutritionNumber(v ?? '') ?? 0) <= 0 ||
                             (nutritionNumber(v ?? '') ?? 0) > 10000
-                        ? 'Raciones inválidas'
+                        ? 'Invalid servings'
                         : null),
                 const SizedBox(height: 12),
                 TextFormField(
                     controller: _weight,
                     enabled: !_saving,
                     decoration: const InputDecoration(
-                        labelText: 'Peso final cocinado (g, opcional)'),
+                        labelText: 'Final cooked weight (g, optional)'),
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     validator: (v) => v!.trim().isNotEmpty &&
                             ((nutritionNumber(v) ?? 0) <= 0 ||
                                 (nutritionNumber(v) ?? 0) > 1000000)
-                        ? 'Peso inválido'
+                        ? 'Invalid weight'
                         : null),
                 const SizedBox(height: 16),
                 ..._ingredients.asMap().entries.map((e) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(e.value.name),
                     subtitle: Text(
-                        '${_fmt(e.value.quantity)} ${e.value.unit} · ${_fmt(e.value.nutrients.calories)} kcal'),
+                        '${_fmt(e.value.quantity)} ${unitLabel(e.value.unit)} · ${_fmt(e.value.nutrients.calories)} kcal'),
                     trailing: IconButton(
-                        tooltip: 'Quitar ingrediente',
+                        tooltip: 'Remove ingredient',
                         onPressed: _saving
                             ? null
                             : () =>
@@ -733,17 +733,17 @@ class _RecipeEditorState extends State<RecipeEditor> {
                 TextButton.icon(
                     onPressed: _saving ? null : _add,
                     icon: const Icon(Icons.add),
-                    label: const Text('Añadir ingrediente')),
+                    label: const Text('Add ingredient')),
                 TextFormField(
                     controller: _instructions,
                     enabled: !_saving,
                     maxLines: 5,
                     maxLength: 10000,
                     decoration:
-                        const InputDecoration(labelText: 'Preparación')),
+                        const InputDecoration(labelText: 'Preparation')),
                 if (_error != null) Text(_error!),
                 FilledButton(
                     onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Guardando…' : 'Guardar receta')),
+                    child: Text(_saving ? 'Saving…' : 'Save recipe')),
               ]))));
 }

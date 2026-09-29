@@ -96,14 +96,14 @@ class RestTimerService extends ChangeNotifier {
       await _notifications.cancel(_notificationId);
       await _notifications.zonedSchedule(
         _notificationId,
-        'Descanso terminado',
+        'Rest over',
         exercise.isEmpty
-            ? 'A por la siguiente serie.'
-            : 'Siguiente serie: $exercise',
+            ? 'Time for your next set.'
+            : 'Next set: $exercise',
         tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds)),
         const NotificationDetails(
-          android: AndroidNotificationDetails('rest_timer', 'Descanso',
-              channelDescription: 'Aviso al terminar el descanso entre series',
+          android: AndroidNotificationDetails('rest_timer', 'Rest timer',
+              channelDescription: 'Alerts you when rest between sets is over',
               importance: Importance.high,
               priority: Priority.high),
           iOS: DarwinNotificationDetails(

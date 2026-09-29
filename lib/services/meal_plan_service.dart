@@ -80,7 +80,7 @@ class MealPlanService extends ChangeNotifier {
       manualItems = result[3].where((i) => i['manual_name'] != null).toList();
     } catch (_) {
       if (generation == _generation) {
-        error = 'No se pudo cargar el menú. Reintenta cuando tengas conexión.';
+        error = 'Couldn\'t load the menu. Try again when you\'re online.';
       }
     } finally {
       if (generation == _generation) {

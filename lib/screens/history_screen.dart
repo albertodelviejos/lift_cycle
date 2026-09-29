@@ -162,9 +162,9 @@ class HistoryScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Entrenos del ${DateFormat('d MMM y').format(day)}', style: context.textStyles.titleMedium?.semiBold),
+                Text('Workouts on ${DateFormat('d MMM y').format(day)}', style: context.textStyles.titleMedium?.semiBold),
                 const SizedBox(height: AppSpacing.sm),
-                Text('Toca un entreno para ver el detalle.', style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text('Tap a workout to see the details.', style: context.textStyles.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 const SizedBox(height: AppSpacing.md),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 420),

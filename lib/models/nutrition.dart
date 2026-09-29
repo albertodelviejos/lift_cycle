@@ -139,6 +139,19 @@ class NutritionGoal {
 const nutritionMeals = ['Desayuno', 'Comida', 'Cena', 'Snacks'];
 const nutritionUnits = ['g', 'ml', 'porción'];
 
+// The stored values above are part of the database contract (CHECK
+// constraints, the nutrition assistant schema); only their labels are shown.
+const _mealLabels = {
+  'Desayuno': 'Breakfast',
+  'Comida': 'Lunch',
+  'Cena': 'Dinner',
+  'Snacks': 'Snacks',
+};
+const _unitLabels = {'porción': 'serving'};
+
+String mealLabel(String meal) => _mealLabels[meal] ?? meal;
+String unitLabel(String unit) => _unitLabels[unit] ?? unit;
+
 class RecipeIngredient {
   final String name, unit;
   final double quantity;
