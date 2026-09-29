@@ -26,7 +26,7 @@ struct WatchWorkout: Equatable {
         guard context["active"] as? Bool == true,
               let workoutId = context["workoutId"] as? String else { return nil }
         self.workoutId = workoutId
-        session = context["session"] as? String ?? "Entreno"
+        session = context["session"] as? String ?? "Workout"
         unit = context["unit"] as? String ?? "kg"
         done = (context["done"] as? NSNumber)?.intValue ?? 0
         total = (context["total"] as? NSNumber)?.intValue ?? 0

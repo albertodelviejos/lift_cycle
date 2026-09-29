@@ -277,7 +277,7 @@ Deno.test("invalid model output returns a diet validation error, not a connectio
       "previous question sent as an outstanding diet proposal",
     );
     assert(
-      JSON.stringify(result.body).includes("validar"),
+      JSON.stringify(result.body).includes("validated"),
       "misleading connection error",
     );
   } finally {

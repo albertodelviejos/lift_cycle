@@ -27,7 +27,7 @@ private struct IdleView: View {
                 .font(.system(size: 36))
                 .foregroundStyle(.tint)
             Text("Lift Cycle").font(.headline)
-            Text("Empieza un entreno en el iPhone y lo verás aquí.")
+            Text("Start a workout on your iPhone to see it here.")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -60,19 +60,19 @@ private struct SetView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                Text(workout.exerciseName ?? "Ejercicio")
+                Text(workout.exerciseName ?? "Exercise")
                     .font(.headline)
                     .lineLimit(2)
-                Text("\(workout.isWarmup ? "Calentamiento" : "Serie") \(workout.setNumber) de \(workout.totalSets) · \(workout.done)/\(workout.total)")
+                Text("\(workout.isWarmup ? "Warm-up" : "Set") \(workout.setNumber) of \(workout.totalSets) · \(workout.done)/\(workout.total)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 if let w = workout.previousWeight, let r = workout.previousReps {
-                    Label("Anterior: \(format(w)) × \(r)", systemImage: "clock.arrow.circlepath")
+                    Label("Last: \(format(w)) × \(r)", systemImage: "clock.arrow.circlepath")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 if let s = workout.suggestedWeight {
-                    Label("Prueba \(format(s)) \(workout.unit)", systemImage: "arrow.up.right")
+                    Label("Try \(format(s)) \(workout.unit)", systemImage: "arrow.up.right")
                         .font(.caption2)
                         .foregroundStyle(.tint)
                 }
@@ -84,7 +84,7 @@ private struct SetView: View {
                 Button {
                     model.completeSet(weight: weight, reps: reps)
                 } label: {
-                    Label(model.pendingSetId == workout.setId ? "Enviando…" : "Serie hecha",
+                    Label(model.pendingSetId == workout.setId ? "Sending…" : "Set done",
                           systemImage: "checkmark")
                         .frame(maxWidth: .infinity)
                 }
@@ -126,13 +126,13 @@ private struct RestView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let left = max(0, Int(endsAt.timeIntervalSince(context.date).rounded(.up)))
             VStack(spacing: 6) {
-                Text("Descanso").font(.caption).foregroundStyle(.secondary)
+                Text("Rest").font(.caption).foregroundStyle(.secondary)
                 Text(String(format: "%d:%02d", left / 60, left % 60))
                     .font(.system(size: 44, weight: .semibold, design: .rounded).monospacedDigit())
                 if let name = workout.exerciseName {
-                    Text("Siguiente: \(name)").font(.caption2).lineLimit(1)
+                    Text("Next: \(name)").font(.caption2).lineLimit(1)
                 }
-                Button("Saltar") { model.skipRest() }
+                Button("Skip") { model.skipRest() }
             }
             .onChange(of: left) { _, value in
                 if value == 0 && !buzzed {
@@ -150,8 +150,8 @@ private struct FinishedView: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 36)).foregroundStyle(.green)
-            Text("Todas las series hechas").font(.headline).multilineTextAlignment(.center)
-            Text("Termina la sesión en el iPhone.").font(.footnote).foregroundStyle(.secondary)
+            Text("All sets done").font(.headline).multilineTextAlignment(.center)
+            Text("Finish the session on your iPhone.").font(.footnote).foregroundStyle(.secondary)
         }
         .padding()
     }
