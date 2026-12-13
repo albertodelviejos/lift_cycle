@@ -348,6 +348,18 @@ function rebalanceExistingWeek(snapshot: any, goal: any, week: string) {
   };
 }
 
+// Explicit requests to fit the saved menu to the current target ("ajusta la
+// dieta a 2700 kcal", "adjust my diet to the new calories") take a
+// deterministic path instead of relying on the model returning slot changes.
+export function asksForCalorieAdjustment(message: string) {
+  const normalized = message.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  return /\b(?:ajusta|ajustar|ajustame|adapta|adaptar|adaptame|recalibra|recalibrar|recalcula|actualiza|adjust|adapt|recalibrate|recalculate|update|rebalance)\b/
+    .test(normalized) &&
+    /\b(?:dieta|menu|calorias|kcal|raciones|porciones|diet|calories|servings|portions)\b/
+      .test(normalized);
+}
+
 export async function dietChat(
   body: any,
   authorization: string,
@@ -417,22 +429,14 @@ export async function dietChat(
       return respond({ error: "Apply or discard the pending proposal before adapting the menu." }, 409);
     }
     const logged = await rpc("nutrition_logged_dates", { p_week: week });
-    if (!logged.ok) return respond({ error: "No se pudo comprobar el diario. Reintenta." }, 502);
+    if (!logged.ok) return respond({ error: "Couldn't check your diary. Try again." }, 502);
     loggedDates = await logged.json();
     const end = new Date(time + 6 * 86400000).toISOString().slice(0, 10);
     if (end <= today || Array.from({length: 7}, (_, i) => new Date(time + i * 86400000).toISOString().slice(0, 10)).every(d => d <= today || loggedDates.includes(d))) return respond({ error: "Select a week with days after today." }, 422);
   }
-  const normalizedMessage = body.message.normalize("NFD").replace(
-    /[\u0300-\u036f]/g,
-    "",
-  ).toLowerCase();
   const explicitCalorieAdjustment =
     context.snapshot.coaching?.automatic === true &&
-    /\b(?:ajusta|ajustar|ajustame|adapta|adaptar|adaptame|recalibra|recalibrar|recalcula|actualiza)\b/
-      .test(normalizedMessage) &&
-    /\b(?:dieta|menu|calorias|kcal|raciones|porciones)\b/.test(
-      normalizedMessage,
-    );
+    asksForCalorieAdjustment(body.message);
   if (explicitCalorieAdjustment) {
     const base = rebalanceExistingWeek(context.snapshot, currentGoal, week);
     if (base) {
@@ -543,7 +547,7 @@ PROGRESS ADAPTATION: current_goal is the latest app-calculated target. Explain i
         ? "The assistant took too long to prepare the menu. Your menu hasn't changed; try again."
         : response.status === 429
         ? "The assistant is busy. Try again in a few seconds."
-        : "No se pudo preparar la dieta. Reintenta.",
+        : "Couldn't prepare the diet. Try again.",
     }, 502);
   }
   const result = await response.json();

@@ -99,7 +99,7 @@ void main() {
     expect(exercise.containsKey('previousWeight'), isFalse,
         reason: 'nulls are stripped');
 
-    // "Serie hecha" on the watch fills the set on the phone and starts the rest.
+    // "Set done" on the watch fills the set on the phone and starts the rest.
     final message =
         const StandardMethodCodec().encodeMethodCall(MethodCall('fromWatch', {
       'type': 'completeSet',

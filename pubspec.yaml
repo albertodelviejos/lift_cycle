@@ -1,7 +1,7 @@
 name: lift_cycle
-description: "Forge your strength journey with this smart workout tracker, designed to effortlessly guide you through cyclical programs and visualize your progress with insightful charts and last-workout suggestions."
+description: "Strength training and nutrition tracker for iPhone and Apple Watch, backed by Supabase."
 publish_to: "none"
-version: 1.7.0+23
+version: 1.8.0+25
 
 environment:
   sdk: ^3.6.0

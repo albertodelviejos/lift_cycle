@@ -9,7 +9,7 @@ class MealChatScreen extends StatefulWidget {
   final String date;
   final NutritionCaptureService? service;
 
-  /// A photo estimate to refine by chatting ("eran 200 g", "quita el pan").
+  /// A photo estimate to refine by chatting ("it was 200 g", "remove the bread").
   final Map<String, dynamic>? initialResult;
   const MealChatScreen(
       {super.key, required this.date, this.service, this.initialResult});
