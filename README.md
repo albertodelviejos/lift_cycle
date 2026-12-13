@@ -19,6 +19,7 @@
   <img alt="iOS 14+" src="https://img.shields.io/badge/iOS-14%2B-000000?logo=apple&logoColor=white">
   <img alt="watchOS 10+" src="https://img.shields.io/badge/watchOS-10%2B-000000?logo=apple&logoColor=white">
   <img alt="Status: TestFlight beta" src="https://img.shields.io/badge/status-TestFlight%20beta-D4F28A">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
 ## Features
@@ -215,3 +216,7 @@ owner may delete from `auth.users`.
 - [docs/testflight.md](docs/testflight.md): signing, secrets and releases.
 - [CLAUDE.md](CLAUDE.md): conventions for automated coding agents working on
   this repo.
+
+## License
+
+[MIT](LICENSE) © 2026 Alberto del Viejo
