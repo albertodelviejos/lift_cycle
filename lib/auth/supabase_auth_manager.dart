@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:lift_cycle/auth/auth_manager.dart';
 import 'package:lift_cycle/models/user.dart' as app;
@@ -84,16 +85,31 @@ class SupabaseAuthManager extends AuthManager with EmailSignInManager {
     }
   }
 
+  /// Deletes the account on the server (every table cascades from it), then
+  /// forgets this account's preferences on the phone and ends the session.
+  /// If the server call fails nothing local is touched and the error is
+  /// rethrown, so the user can retry.
   @override
   Future<void> deleteUser(BuildContext context) async {
+    final user = SupabaseConfig.auth.currentUser;
+    if (user == null) return;
     try {
-      final user = SupabaseConfig.auth.currentUser;
-      if (user != null) {
-        await SupabaseConfig.client.rpc('delete_user');
-      }
+      await SupabaseConfig.client.rpc('delete_user');
     } catch (e) {
       debugPrint('Delete user error: $e');
       rethrow;
+    }
+    // Reminders, drafts, Health and shortcut flags are keyed by user id.
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys().where((k) => k.contains(user.id)).toList()) {
+      await prefs.remove(key);
+    }
+    try {
+      // The session is removed locally first; the server may already reject
+      // the token of a deleted account.
+      await SupabaseConfig.auth.signOut();
+    } catch (e) {
+      debugPrint('Sign out after account deletion: $e');
     }
   }
 

@@ -27,8 +27,9 @@ SQL
 psql_local < "${1:-lib/supabase/supabase_tables.sql}"
 psql_local < lib/supabase/supabase_policies.sql
 for migration in lib/supabase/migrations/*.sql; do psql_local < "$migration"; done
-# Reapplying must also be safe.
-psql_local < lib/supabase/migrations/20260923_120000_data_integrity.sql
+# Reapplying must also be safe. Reapply all of them, in order: reapplying one
+# alone would bring back older versions of functions that later ones replace.
+for migration in lib/supabase/migrations/*.sql; do psql_local < "$migration"; done
 psql_local < test/database_integrity.sql
 
 psql_local < lib/supabase/migrations/20260923_150000_nutrition.sql
@@ -41,3 +42,5 @@ psql_local < test/diet_integrity.sql
 psql_local < test/nutrition_target_integrity.sql
 
 psql_local < test/training_offline_integrity.sql
+
+psql_local < test/account_integrity.sql

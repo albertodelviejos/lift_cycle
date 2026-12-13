@@ -34,6 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool _savingProfile = false;
   bool _changingUnits = false;
+  bool _deletingAccount = false;
   String? _profileError;
 
   bool _loadingSpecialShortcut = false;
@@ -237,6 +238,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn\'t sign out')));
       }
     }
+  }
+
+  Future<void> _deleteAccount() async {
+    final user = context.read<UserService>().currentUser;
+    if (user == null) return;
+    final auth = context.read<SupabaseAuthManager>();
+    final workouts = context.read<WorkoutService>();
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final cs = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: AppSpacing.paddingLg,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Delete account?', style: sheetContext.textStyles.titleLarge?.semiBold),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'This permanently deletes your account and everything in it: programs, exercises, '
+                  'workout history, body metrics and food log. Workouts on this phone that haven\'t '
+                  'been uploaded yet are deleted too.\n\nThis can\'t be undone.',
+                  style: sheetContext.textStyles.bodyMedium?.withColor(cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    Expanded(child: OutlinedButton(onPressed: () => sheetContext.pop(false), child: const Text('Cancel'))),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => sheetContext.pop(true),
+                        style: FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
+                        child: const Text('Delete'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingAccount = true);
+    try {
+      await auth.deleteUser(context);
+    } catch (e) {
+      debugPrint('Delete account failed: $e');
+      if (mounted) {
+        setState(() => _deletingAccount = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn\'t delete your account. Check your connection and try again.')),
+        );
+      }
+      return;
+    }
+    await workouts.forgetUser(user.id);
+    if (mounted) context.go(AppRoutes.login);
   }
 
   int? _computedAgeFromBirthDate(DateTime? birthDate) {
@@ -803,6 +869,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.xl),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: cs.error),
+              title: Text('Delete account', style: TextStyle(color: cs.error)),
+              subtitle: const Text('Permanently delete your account and all its data'),
+              trailing: _deletingAccount
+                  ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: cs.error))
+                  : null,
+              onTap: (user == null || _deletingAccount) ? null : _deleteAccount,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
         ],
       ),
     );
