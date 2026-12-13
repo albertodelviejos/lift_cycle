@@ -193,6 +193,15 @@ class WorkoutService extends ChangeNotifier {
     await prefs.remove(_draftKey(userId, sessionTypeId));
   }
 
+  /// Drops this user's workouts still waiting for a connection, after the
+  /// account was deleted: there is nowhere left to upload them.
+  Future<void> forgetUser(String userId) async {
+    await _loadPending();
+    _pending.removeWhere((p) => p['user_id'] == userId);
+    await _savePending();
+    notifyListeners();
+  }
+
   /// Anything that is not an answer from the server is treated as "no connection".
   static bool isConnectionError(Object e) => e is! PostgrestException;
 

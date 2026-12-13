@@ -47,11 +47,22 @@ class UserService extends ChangeNotifier {
     }
   }
 
+  /// Columns the app may write. The server rejects email changes (it follows
+  /// the account email) and unit changes outside [toggleUnits].
+  static const editableColumns = [
+    'name',
+    'sex',
+    'birth_date',
+    'height_cm',
+    'updated_at',
+  ];
+
   Future<void> updateUser(User user) async {
     try {
+      final json = user.toJson();
       await SupabaseService.update(
         'users',
-        user.toJson()..remove('use_kg'),
+        {for (final column in editableColumns) column: json[column]},
         filters: {'id': user.id},
       );
       _currentUser = user;

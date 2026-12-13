@@ -45,6 +45,22 @@ Previously mixed-unit records have no per-record unit metadata: the migration
 cannot infer or repair their original unit. Likewise, previously deleted history
 requires a backup. Verify the existing production data before any manual repair.
 
+Apply `20261213_120000_account_integrity.sql` **before releasing the version with
+"Delete account"** (it is safe for current builds, so it can go first):
+
+- API clients can no longer change `users.email` or `users.use_kg` with a plain
+  update. The email follows the account email (the migration realigns any copy
+  that differs) and is no longer `UNIQUE` there, so a profile can no longer block
+  someone else's sign-up. Units change only through `change_weight_units`.
+- `delete_user` deletes the caller's auth account; every table cascades from it.
+  It runs as the function owner and deletes from `auth.users`: after applying it,
+  delete a throwaway account once in production to confirm that owner may do so.
+  NewAsana keeps its own mirror of the deleted history.
+- Apply migrations in filename order and never re-run an older one on its own:
+  `change_weight_units` is redefined here, and re-running
+  `20260923_120000_data_integrity.sql` alone would make unit changes fail until
+  this one is reapplied.
+
 ## Manual device checks
 
 1. Register with email confirmation enabled; confirm the email and sign in.
@@ -53,6 +69,9 @@ requires a backup. Verify the existing production data before any manual repair.
 4. Toggle kg → lb → kg; check body weight, history, charts and previous-set hints.
 5. Import Apple Health with lb selected and compare against the source weight.
 6. Edit exercise settings, restart the app, and verify all fields persist.
+7. Settings → Delete account with a throwaway account: the app returns to the
+   login screen, the old password no longer works, and registering again with
+   the same email starts from the starter program with no history.
 
 Apple Health and native iOS/Android behavior require a device; local Dart and SQL
 checks do not replace those checks. Build/signing/store publication run separately.
