@@ -201,6 +201,13 @@ Releases go to TestFlight through a manual GitHub Actions workflow that tests,
 builds, signs and uploads the IPA with the Apple Watch app embedded. See
 [docs/testflight.md](docs/testflight.md).
 
+Database migrations are applied separately and must reach production before
+the build that needs them. In particular, apply
+`20261213_120000_account_integrity.sql` before releasing a build with
+"Delete account"; it is safe for current builds, so it can go first. Then
+delete a throwaway account once in production to confirm that the function
+owner may delete from `auth.users`.
+
 ## Documentation
 
 - [docs/nutrition.md](docs/nutrition.md): nutrition features, the Edge
