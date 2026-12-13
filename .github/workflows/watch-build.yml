@@ -1,10 +1,13 @@
 name: iOS + Watch build check
 
 # Compiles the iPhone app with the embedded Apple Watch app, without signing.
-# Catches Swift and Xcode project errors that Linux checks cannot see.
+# Catches Swift and Xcode project errors that Linux checks cannot see. It uses
+# no secrets, so it is safe to run on pull requests from forks.
 on:
+  pull_request:
+    paths: ['ios/**', 'lib/**', 'pubspec.*', '.github/workflows/watch-build.yml']
   push:
-    branches: [watch-app]
+    branches: [main]
     paths: ['ios/**', 'lib/**', 'pubspec.*', '.github/workflows/watch-build.yml']
   workflow_dispatch:
 
