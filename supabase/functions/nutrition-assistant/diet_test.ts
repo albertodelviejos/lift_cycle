@@ -1,4 +1,4 @@
-import { dietChat, normalizeDiet, validateDiet, validateAdaptation, mergePendingDiet } from "./diet.ts";
+import { asksForCalorieAdjustment, dietChat, normalizeDiet, validateDiet, validateAdaptation, mergePendingDiet } from "./diet.ts";
 function assert(ok: unknown, message: string) {
   if (!ok) throw new Error(message);
 }
@@ -349,4 +349,23 @@ Deno.test("removing a meal accepts zero portions without relaxing date validatio
   let rejected = false;
   try { validateDiet({...p, changes:[{...p.changes[0], date:'2026-10-01'}]}, '2026-09-21'); } catch { rejected = true; }
   assert(rejected, 'out-of-week removal accepted');
+});
+
+Deno.test("explicit calorie adjustments are recognized in English and Spanish", () => {
+  for (const message of [
+    "ajusta la dieta a 2700 kcal",
+    "Adáptame el menú a las nuevas calorías",
+    "Adjust my diet to 2700 kcal",
+    "please rebalance the menu to my new calories",
+  ]) {
+    assert(asksForCalorieAdjustment(message), `missed: ${message}`);
+  }
+  for (const message of [
+    "cambia la cena del lunes por pescado",
+    "swap Monday's dinner for fish",
+    "How many calories does this have?",
+    "adjusting",
+  ]) {
+    assert(!asksForCalorieAdjustment(message), `false positive: ${message}`);
+  }
 });

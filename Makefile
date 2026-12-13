@@ -1,35 +1,41 @@
-# El contrato que agent-runner espera de cada repo: setup, check, preview.
+# The contract agent-runner expects from every repo: setup, check, preview.
 #
-# Este es Flutter, así que el run corre nativo en la MacBook y no en Docker:
-# Android en contenedor es una imagen enorme y lenta, e iOS es imposible fuera
-# de macOS.
+# This is Flutter, so runs happen natively on the MacBook rather than in
+# Docker: Android in a container is a huge, slow image, and iOS is impossible
+# outside macOS.
 
-.PHONY: setup check lint format preview
+.PHONY: setup check lint format preview screenshots
 
 setup:
 	flutter pub get
 
-# La puerta que el agente tiene que pasar antes de entregar. El analizador
-# está a cero avisos desde el 25/09/2026, así que cualquier aviso nuevo corta
-# el paso: es más barato arreglarlo al introducirlo que acumularlo.
+# The gate an agent must pass before handing over. The analyzer has had zero
+# warnings since 2026-09-25, so any new warning fails the step: it is cheaper to
+# fix it when it is introduced than to let warnings pile up.
 check:
 	flutter analyze --fatal-infos
 	@if [ -d test ]; then flutter test; \
-	 else echo "Sin directorio test/: no hay nada que ejecutar. La puerta es floja."; fi
+	 else echo "No test/ directory: nothing to run. The gate is weak."; fi
 
-# Además del analizador, comprueba el formato de todo el repo. Hoy sale en rojo
-# porque la mayoría de ficheros nunca pasó por el formateador.
+# On top of the analyzer, checks the formatting of the whole repo. It fails
+# today because most files have never been through the formatter.
 lint:
 	flutter analyze --fatal-infos
 	dart format --set-exit-if-changed --output=none .
 
-# Formatea sólo lo que has tocado tú. `dart format .` reescribiría 32 de los
-# 35 ficheros del repo y convertiría cualquier cambio en un diff ilegible.
+# Formats only what you touched. `dart format .` would rewrite most of the
+# repo and turn any change into an unreadable diff.
 format:
 	@git diff --name-only --diff-filter=ACM HEAD | grep '\.dart$$' | xargs -r dart format
 
-# Subir a TestFlight o al track interno lleva firma, credenciales y varios
-# minutos, y publicar en la tienda pasa por una revisión de días. Nada de eso
-# es trabajo de un worker: se hace desde la máquina de release.
+# Regenerates the README screenshots and banners in docs/screenshots from demo
+# data. The banners need Pillow (pip install pillow).
+screenshots:
+	flutter test --dart-define=SCREENSHOTS=true test/screenshots_test.dart
+	python3 scripts/screenshot_banner.py
+
+# Uploading to TestFlight or the internal track needs signing, credentials and
+# several minutes, and store publication goes through a review that takes days.
+# None of that is a worker's job: it is done from the release machine.
 preview:
-	@echo "Este repo no genera preview automático. El envío a TestFlight se lanza a mano."
+	@echo "This repo has no automatic preview. TestFlight uploads are started by hand."

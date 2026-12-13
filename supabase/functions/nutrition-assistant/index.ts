@@ -172,7 +172,7 @@ export async function handler(request: Request): Promise<Response> {
         return json({
           error: response.status === 429
             ? "The assistant is busy. Try again in a few seconds."
-            : "No se pudo interpretar el mensaje. Reintenta.",
+            : "Couldn't understand that message. Try again.",
         }, 502);
       }
       const result = await response.json();
@@ -236,7 +236,7 @@ export async function handler(request: Request): Promise<Response> {
       ) || body.image.length > 6800000
     ) {
       return json(
-        { error: "Usa una imagen JPEG, PNG o WebP de menos de 5 MB" },
+        { error: "Use a JPEG, PNG or WebP image under 5 MB." },
         400,
       );
     }
@@ -289,8 +289,8 @@ export async function handler(request: Request): Promise<Response> {
             content: [{
               type: "input_text",
               text: body.mode === "label"
-                ? "Lee esta etiqueta nutricional"
-                : "Estima los ingredientes y nutrientes de este plato",
+                ? "Read this nutrition label"
+                : "Estimate the ingredients and nutrients of this dish",
             }, { type: "input_image", image_url: body.image }],
           }],
           text: {

@@ -1,11 +1,15 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/foundation.dart';
 
-/// Generic Supabase configuration template
-/// Replace YOUR_ and YOUR_ with your actual values
+/// The Lift Cycle project. Point a build at your own project with
+/// `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...`.
+/// The anon key is public by design: row-level security protects the data.
 class SupabaseConfig {
-  static const String supabaseUrl = 'https://nfksfgmglsnvdjvllrdc.supabase.co';
-  static const String anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ma3NmZ21nbHNudmRqdmxscmRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg2NjM2NTgsImV4cCI6MjA4NDIzOTY1OH0.XzlddudwZjO7AF1-jrv7a7NXgzaVwE3tX4hCRZNtedY';
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL',
+      defaultValue: 'https://nfksfgmglsnvdjvllrdc.supabase.co');
+  static const String anonKey = String.fromEnvironment('SUPABASE_ANON_KEY',
+      defaultValue:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ma3NmZ21nbHNudmRqdmxscmRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg2NjM2NTgsImV4cCI6MjA4NDIzOTY1OH0.XzlddudwZjO7AF1-jrv7a7NXgzaVwE3tX4hCRZNtedY');
 
   static Future<void> initialize() async {
     await Supabase.initialize(
